@@ -3,16 +3,16 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Clássico - Streamlit", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Streamlit", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
 CORES_COBRINHA = {
-    "Verde Clássico": {"cabeca": "#4ade80", "corpo": "#16a34a"},
-    "Azul Neon": {"cabeca": "#38bdf8", "corpo": "#0284c7"},
-    "Roxo Elétrico": {"cabeca": "#c084fc", "corpo": "#9333ea"},
-    "Laranja Solar": {"cabeca": "#fb923c", "corpo": "#ea580c"},
-    "Rosa Cereja": {"cabeca": "#f472b6", "corpo": "#db2777"},
+    "Arco-Íris": {"cabeca": "#f472b6", "corpo": "#38bdf8", "brilho": "#a855f7", "arcoiris": True},
+    "Roxo Real": {"cabeca": "#c084fc", "corpo": "#7e22ce", "brilho": "#a855f7", "arcoiris": False},
+    "Verde Esmeralda": {"cabeca": "#4ade80", "corpo": "#15803d", "brilho": "#22c55e", "arcoiris": False},
+    "Laranja Brasa": {"cabeca": "#fb923c", "corpo": "#c2410c", "brilho": "#f97316", "arcoiris": False},
+    "Azul Cobalto": {"cabeca": "#60a5fa", "corpo": "#1d4ed8", "brilho": "#38bdf8", "arcoiris": False},
 }
 
 
@@ -21,7 +21,7 @@ def carregar_armazenamento() -> dict:
     padrao = {
         "recorde": 0,
         "ultima_pontuacao": 0,
-        "cor": "Verde Clássico",
+        "cor": "Arco-Íris",
         "acessorios": ["oculos"],
     }
     if not ARQUIVO_ARMAZENAMENTO.exists():
@@ -77,7 +77,7 @@ def salvar_preferencias() -> None:
     salvar_armazenamento(st.session_state.storage)
 
 
-st.title("🐍 Snake Clássico")
+st.title("🐍 Snake Arena Hex")
 
 topo1, topo2 = st.columns(2)
 with topo1:
@@ -86,7 +86,7 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Personalize sua cobrinha")
+    st.subheader("Tela Inicial — Personalize sua cobra")
 
     cor_escolhida = st.selectbox(
         "Cor da cobrinha",
@@ -120,8 +120,8 @@ if st.session_state.na_tela_inicial:
     st.session_state.acessorios_selecionados = nova_lista_acessorios
 
     st.caption(
-        "Controle pelo teclado: Setas ou WASD mudam a direção em linha reta na grade. "
-        "Bater na parede ou no próprio corpo encerra o jogo e volta para a tela inicial."
+        "Teclado: Setas ou WASD mudam a direção da cobra. "
+        "Bater na parede, no próprio corpo ou em adversários encerra a partida e volta para a tela inicial."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -134,6 +134,7 @@ if st.session_state.na_tela_inicial:
 else:
     paleta = CORES_COBRINHA[st.session_state.cor_selecionada]
     acessorios_json = json.dumps(st.session_state.acessorios_selecionados)
+    arcoiris_js = "true" if paleta["arcoiris"] else "false"
 
     jogo_html = f"""
 <!DOCTYPE html>
@@ -152,20 +153,21 @@ else:
   }}
   .hud {{
     width: 100%;
-    max-width: 520px;
+    max-width: 600px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 8px 14px;
     margin-bottom: 8px;
     border-radius: 10px;
-    background: #1e293b;
+    background: #18181b;
+    border: 1px solid #27272a;
     font-size: 14px;
   }}
   .wrapper {{
     position: relative;
     width: 100%;
-    max-width: 520px;
+    max-width: 600px;
     aspect-ratio: 1 / 1;
   }}
   canvas {{
@@ -173,13 +175,13 @@ else:
     height: 100%;
     display: block;
     border-radius: 12px;
-    background: #0f172a;
+    background: #111216;
     border: 3px solid #ef4444;
   }}
   .dica {{
     margin-top: 8px;
     font-size: 12px;
-    color: #94a3b8;
+    color: #a1a1aa;
     text-align: center;
   }}
 </style>
@@ -188,13 +190,13 @@ else:
   <div class="hud">
     <span>Placar: <strong id="hud-placar">0</strong></span>
     <span>Velocidade: <strong id="hud-vel">1.0x</strong></span>
-    <span>Fruta: <strong id="hud-fruta">🍎</strong></span>
+    <span>Adversários: <strong id="hud-bots">4</strong></span>
   </div>
 
   <div class="wrapper">
-    <canvas id="campo" width="520" height="520"></canvas>
+    <canvas id="campo" width="600" height="600"></canvas>
   </div>
-  <div class="dica">Teclado: Setas ou WASD para virar em linha reta na grade | Parede ou corpo = volta ao início</div>
+  <div class="dica">Teclado: Setas ou WASD | Parede, corpo ou adversário = volta à tela inicial</div>
 
 <script>
 (() => {{
@@ -203,66 +205,95 @@ else:
   const ctx = canvas.getContext("2d");
   const hudPlacar = document.getElementById("hud-placar");
   const hudVel = document.getElementById("hud-vel");
-  const hudFruta = document.getElementById("hud-fruta");
+  const hudBots = document.getElementById("hud-bots");
 
   const COR_CABECA = "{paleta['cabeca']}";
   const COR_CORPO = "{paleta['corpo']}";
+  const COR_BRILHO = "{paleta['brilho']}";
+  const ARCO_IRIS = {arcoiris_js};
   const ACESSORIOS = new Set({acessorios_json});
 
-  const FRUTAS = [
-    {{ emoji: "🍎" }},
-    {{ emoji: "🍌" }},
-    {{ emoji: "🍇" }},
-    {{ emoji: "🍊" }},
-    {{ emoji: "🍓" }},
-    {{ emoji: "🥝" }}
+  const PALETA_ARCO_IRIS = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a855f7"];
+  const CORES_FRUTAS = ["#ff5555", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#c77dff"];
+  const ESTILOS_BOTS = [
+    {{ nome: "Laranja", base: "#f97316", destaque: "#fde047", brilho: "#fb923c", arcoiris: false }},
+    {{ nome: "Roxo", base: "#9333ea", destaque: "#d8b4fe", brilho: "#a855f7", arcoiris: false }},
+    {{ nome: "Azul", base: "#3b82f6", destaque: "#93c5fd", brilho: "#60a5fa", arcoiris: false }},
+    {{ nome: "Colorido", base: "#ec4899", destaque: "#fef08a", brilho: "#f472b6", arcoiris: true }}
   ];
 
-  const CELULAS = 20;
-  const TAM_CELULA = canvas.width / CELULAS; // 26px por célula
-  const INTERVALO_INICIAL = 175; // Velocidade inicial pequena (ms por passo)
-  const INTERVALO_MINIMO = 68;
-  const PASSO_ACELERACAO = 5;
+  const RAIO_NO = 9.5;
+  const VELOCIDADE_INICIAL = 1.65;
+  const VELOCIDADE_MAXIMA = 4.6;
+  const INCREMENTO_VEL = 0.09;
+  const PASSO_NO = 6.2;
+  const QTD_BOTS = 4;
+  const QTD_ORBES = 42;
 
-  let snake = [];
+  let jogador = null;
+  let bots = [];
+  let orbes = [];
   let rastro = [];
-  let dirAtual = {{ x: 1, y: 0 }};
-  let filaDirecao = [];
-  let fruta = null;
-  let indiceFruta = -1;
   let placar = 0;
-  let intervaloMs = INTERVALO_INICIAL;
   let encerrado = false;
-  let ultimoPasso = 0;
   let animId = null;
 
-  function sortearFruta(indiceAnterior) {{
-    let novoIdx = Math.floor(Math.random() * FRUTAS.length);
-    if (FRUTAS.length > 1 && novoIdx === indiceAnterior) {{
-      novoIdx = (novoIdx + 1) % FRUTAS.length;
+  function corSegmento(indice, arcoiris, corPadrao, corDestaque) {{
+    if (arcoiris) {{
+      const idx = Math.floor(indice / 3) % PALETA_ARCO_IRIS.length;
+      return PALETA_ARCO_IRIS[idx];
     }}
+    return indice % 6 === 0 ? corDestaque : corPadrao;
+  }}
 
-    const ocupadas = new Set(snake.map((seg) => `${{seg.x}},${{seg.y}}`));
-    const livres = [];
-    for (let y = 0; y < CELULAS; y++) {{
-      for (let x = 0; x < CELULAS; x++) {{
-        if (!ocupadas.has(`${{x}},${{y}}`)) {{
-          livres.push({{ x, y }});
-        }}
-      }}
+  function criarOrbe(x, y, corIdxAnterior = -1) {{
+    let corIdx = Math.floor(Math.random() * CORES_FRUTAS.length);
+    if (CORES_FRUTAS.length > 1 && corIdx === corIdxAnterior) {{
+      corIdx = (corIdx + 1) % CORES_FRUTAS.length;
     }}
-    const escolhida = livres.length > 0
-      ? livres[Math.floor(Math.random() * livres.length)]
-      : {{ x: 5, y: 5 }};
+    const margem = 26;
+    return {{
+      x: x !== undefined ? x : margem + Math.random() * (canvas.width - margem * 2),
+      y: y !== undefined ? y : margem + Math.random() * (canvas.height - margem * 2),
+      cor: CORES_FRUTAS[corIdx],
+      corIdx,
+      raio: 5.5 + Math.random() * 2.5,
+      fase: Math.random() * Math.PI * 2
+    }};
+  }}
 
-    return {{ x: escolhida.x, y: escolhida.y, ...FRUTAS[novoIdx], idx: novoIdx }};
+  function criarCobra(x, y, angulo, tamanhoInicial, velocidade, config) {{
+    const nos = [];
+    for (let i = 0; i < tamanhoInicial; i++) {{
+      nos.push({{
+        x: x - Math.cos(angulo) * i * PASSO_NO,
+        y: y - Math.sin(angulo) * i * PASSO_NO
+      }});
+    }}
+    return {{
+      nos,
+      angulo,
+      anguloAlvo: angulo,
+      velocidade,
+      comprimentoAlvo: tamanhoInicial,
+      ...config
+    }};
+  }}
+
+  function criarBot(idx) {{
+    const estilo = ESTILOS_BOTS[idx % ESTILOS_BOTS.length];
+    const margem = 85;
+    const x = margem + Math.random() * (canvas.width - margem * 2);
+    const y = margem + Math.random() * (canvas.height - margem * 2);
+    const ang = Math.random() * Math.PI * 2;
+    return criarCobra(x, y, ang, 16 + idx * 4, 1.45 + idx * 0.1, estilo);
   }}
 
   function atualizarHud() {{
     hudPlacar.textContent = String(placar);
-    const fatorVel = (INTERVALO_INICIAL / intervaloMs).toFixed(1);
-    hudVel.textContent = fatorVel + "x";
-    hudFruta.textContent = fruta.emoji;
+    const fator = (jogador.velocidade / VELOCIDADE_INICIAL).toFixed(1);
+    hudVel.textContent = fator + "x";
+    hudBots.textContent = String(bots.length);
   }}
 
   function voltarTelaInicial() {{
@@ -280,28 +311,26 @@ else:
       }}
     }} catch (_) {{}}
 
-    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.fillStyle = "rgba(15, 16, 22, 0.9)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#f87171";
     ctx.font = "bold 28px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("Fim de Jogo!", canvas.width / 2, canvas.height / 2 - 14);
-    ctx.fillStyle = "#e2e8f0";
+    ctx.fillStyle = "#e4e4e7";
     ctx.font = "18px system-ui, sans-serif";
     ctx.fillText("Placar final: " + placar, canvas.width / 2, canvas.height / 2 + 22);
   }}
 
   // Entrada exclusivamente por teclado (Setas ou WASD)
-  function enfileirarDirecao(nx, ny) {{
-    if (encerrado) return;
-    const referencia = filaDirecao.length > 0 ? filaDirecao[filaDirecao.length - 1] : dirAtual;
-    // Evita curva de 180° oposta ou duplicata consecutiva
-    if ((referencia.x === nx && referencia.y === ny) || (referencia.x === -nx && referencia.y === -ny)) {{
-      return;
-    }}
-    if (filaDirecao.length < 2) {{
-      filaDirecao.push({{ x: nx, y: ny }});
-    }}
+  function definirAnguloTeclado(novoAngulo) {{
+    if (encerrado || !jogador) return;
+    let diff = novoAngulo - jogador.angulo;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    // Evita curva brusca de 180° oposta
+    if (Math.abs(diff) > Math.PI * 0.85) return;
+    jogador.anguloAlvo = novoAngulo;
   }}
 
   function tratarTecla(e) {{
@@ -309,10 +338,10 @@ else:
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(tecla)) {{
       e.preventDefault();
     }}
-    if (tecla === "arrowup" || tecla === "w") enfileirarDirecao(0, -1);
-    else if (tecla === "arrowdown" || tecla === "s") enfileirarDirecao(0, 1);
-    else if (tecla === "arrowleft" || tecla === "a") enfileirarDirecao(-1, 0);
-    else if (tecla === "arrowright" || tecla === "d") enfileirarDirecao(1, 0);
+    if (tecla === "arrowright" || tecla === "d") definirAnguloTeclado(0);
+    else if (tecla === "arrowdown" || tecla === "s") definirAnguloTeclado(Math.PI / 2);
+    else if (tecla === "arrowleft" || tecla === "a") definirAnguloTeclado(Math.PI);
+    else if (tecla === "arrowup" || tecla === "w") definirAnguloTeclado(-Math.PI / 2);
   }}
 
   window.addEventListener("keydown", tratarTecla, {{ passive: false }});
@@ -320,74 +349,235 @@ else:
     window.parent.document.addEventListener("keydown", tratarTecla, {{ passive: false }});
   }} catch (_) {{}}
 
-  function darPasso() {{
-    if (encerrado) return;
+  function avancarCobra(cobra, giroTaxa) {{
+    let diff = cobra.anguloAlvo - cobra.angulo;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    cobra.angulo += diff * giroTaxa;
 
-    if (filaDirecao.length > 0) {{
-      dirAtual = filaDirecao.shift();
+    const cabeca = cobra.nos[0];
+    const novaCabeca = {{
+      x: cabeca.x + Math.cos(cobra.angulo) * cobra.velocidade,
+      y: cabeca.y + Math.sin(cobra.angulo) * cobra.velocidade
+    }};
+
+    cobra.nos.unshift(novaCabeca);
+
+    // Mantém espaçamento uniforme entre os nós da cobra
+    for (let i = 1; i < cobra.nos.length; i++) {{
+      const prev = cobra.nos[i - 1];
+      const curr = cobra.nos[i];
+      const dx = prev.x - curr.x;
+      const dy = prev.y - curr.y;
+      const dist = Math.hypot(dx, dy) || 0.001;
+      if (dist > PASSO_NO) {{
+        curr.x = prev.x - (dx / dist) * PASSO_NO;
+        curr.y = prev.y - (dy / dist) * PASSO_NO;
+      }}
     }}
 
-    const cabeca = snake[0];
-    const novaX = cabeca.x + dirAtual.x;
-    const novaY = cabeca.y + dirAtual.y;
-
-    // Morre ao esbarrar em qualquer parede da grade
-    if (novaX < 0 || novaX >= CELULAS || novaY < 0 || novaY >= CELULAS) {{
-      voltarTelaInicial();
-      return;
-    }}
-
-    const comeuFruta = (novaX === fruta.x && novaY === fruta.y);
-    const corpoVerificar = comeuFruta ? snake : snake.slice(0, -1);
-
-    // Morre ao colidir com o próprio corpo
-    const bateuEmSi = corpoVerificar.some((seg) => seg.x === novaX && seg.y === novaY);
-    if (bateuEmSi) {{
-      voltarTelaInicial();
-      return;
-    }}
-
-    if (ACESSORIOS.has("rastro")) {{
-      const cauda = snake[snake.length - 1];
-      rastro.push({{ x: cauda.x, y: cauda.y }});
-      if (rastro.length > 8) rastro.shift();
-    }}
-
-    snake.unshift({{ x: novaX, y: novaY }});
-
-    if (comeuFruta) {{
-      placar += 1;
-      intervaloMs = Math.max(INTERVALO_MINIMO, intervaloMs - PASSO_ACELERACAO);
-      fruta = sortearFruta(indiceFruta);
-      indiceFruta = fruta.idx;
-      atualizarHud();
-    }} else {{
-      snake.pop();
+    while (cobra.nos.length > cobra.comprimentoAlvo) {{
+      cobra.nos.pop();
     }}
   }}
 
-  function desenharAcessoriosCabeca(cabeca) {{
-    const cx = (cabeca.x + 0.5) * TAM_CELULA;
-    const cy = (cabeca.y + 0.5) * TAM_CELULA;
-    const angulo = Math.atan2(dirAtual.y, dirAtual.x);
+  function bateuNaParede(cabeca) {{
+    return (
+      cabeca.x - RAIO_NO <= 0 ||
+      cabeca.x + RAIO_NO >= canvas.width ||
+      cabeca.y - RAIO_NO <= 0 ||
+      cabeca.y + RAIO_NO >= canvas.height
+    );
+  }}
 
+  function bateuNoProprioCorpo(cobra) {{
+    const cabeca = cobra.nos[0];
+    for (let i = 16; i < cobra.nos.length; i++) {{
+      const no = cobra.nos[i];
+      if (Math.hypot(cabeca.x - no.x, cabeca.y - no.y) < RAIO_NO * 1.25) {{
+        return true;
+      }}
+    }}
+    return false;
+  }}
+
+  function colidiuComOutraCobra(cabeca, outraCobra) {{
+    for (let i = 0; i < outraCobra.nos.length; i++) {{
+      const no = outraCobra.nos[i];
+      if (Math.hypot(cabeca.x - no.x, cabeca.y - no.y) < RAIO_NO * 1.55) {{
+        return true;
+      }}
+    }}
+    return false;
+  }}
+
+  function atualizarIA(bot) {{
+    const cabeca = bot.nos[0];
+    const margem = 42;
+
+    // Desvia suavemente das bordas
+    if (
+      cabeca.x < margem ||
+      cabeca.x > canvas.width - margem ||
+      cabeca.y < margem ||
+      cabeca.y > canvas.height - margem
+    ) {{
+      const paraCentro = Math.atan2(canvas.height / 2 - cabeca.y, canvas.width / 2 - cabeca.x);
+      bot.anguloAlvo = paraCentro;
+      return;
+    }}
+
+    // Busca o orbe mais próximo
+    let melhorOrbe = null;
+    let menorDist = Infinity;
+    for (const o of orbes) {{
+      const d = Math.hypot(o.x - cabeca.x, o.y - cabeca.y);
+      if (d < menorDist) {{
+        menorDist = d;
+        melhorOrbe = o;
+      }}
+    }}
+
+    if (melhorOrbe) {{
+      bot.anguloAlvo = Math.atan2(melhorOrbe.y - cabeca.y, melhorOrbe.x - cabeca.x);
+    }}
+
+    // Evita colidir com a cobra do jogador se estiver muito perto à frente
+    const frenteX = cabeca.x + Math.cos(bot.angulo) * 34;
+    const frenteY = cabeca.y + Math.sin(bot.angulo) * 34;
+    for (const no of jogador.nos) {{
+      if (Math.hypot(frenteX - no.x, frenteY - no.y) < 26) {{
+        bot.anguloAlvo = bot.angulo + Math.PI / 2;
+        break;
+      }}
+    }}
+  }}
+
+  function transformarBotEmOrbes(bot) {{
+    for (let i = 0; i < bot.nos.length; i += 2) {{
+      const no = bot.nos[i];
+      orbes.push(criarOrbe(no.x, no.y, i % CORES_FRUTAS.length));
+    }}
+  }}
+
+  function atualizarProcessos() {{
+    if (encerrado) return;
+
+    avancarCobra(jogador, 0.22);
+
+    if (ACESSORIOS.has("rastro")) {{
+      const cab = jogador.nos[0];
+      rastro.push({{ x: cab.x, y: cab.y }});
+      if (rastro.length > 26) rastro.shift();
+    }}
+
+    const cabJogador = jogador.nos[0];
+
+    // Morre ao esbarrar na parede ou no próprio corpo
+    if (bateuNaParede(cabJogador) || bateuNoProprioCorpo(jogador)) {{
+      voltarTelaInicial();
+      return;
+    }}
+
+    // Verifica coleta de frutas/orbes pelo jogador
+    for (let i = orbes.length - 1; i >= 0; i--) {{
+      const o = orbes[i];
+      if (Math.hypot(cabJogador.x - o.x, cabJogador.y - o.y) < RAIO_NO + o.raio + 4) {{
+        orbes.splice(i, 1);
+        placar += 1;
+        jogador.comprimentoAlvo += 3;
+        jogador.velocidade = Math.min(VELOCIDADE_MAXIMA, jogador.velocidade + INCREMENTO_VEL);
+        orbes.push(criarOrbe(undefined, undefined, o.corIdx));
+        atualizarHud();
+      }}
+    }}
+
+    // Atualiza adversários
+    for (let b = bots.length - 1; b >= 0; b--) {{
+      const bot = bots[b];
+      atualizarIA(bot);
+      avancarCobra(bot, 0.12);
+      const cabBot = bot.nos[0];
+
+      // Se o jogador bater no corpo de um adversário, o jogador morre e volta à tela inicial
+      if (colidiuComOutraCobra(cabJogador, bot)) {{
+        voltarTelaInicial();
+        return;
+      }}
+
+      // Se o adversário bater na parede ou no corpo do jogador, vira orbes e reaparece outro bot
+      if (bateuNaParede(cabBot) || colidiuComOutraCobra(cabBot, jogador)) {{
+        transformarBotEmOrbes(bot);
+        bots.splice(b, 1);
+        bots.push(criarBot(Math.floor(Math.random() * 100)));
+        continue;
+      }}
+
+      // Adversário também coleta orbes
+      for (let i = orbes.length - 1; i >= 0; i--) {{
+        const o = orbes[i];
+        if (Math.hypot(cabBot.x - o.x, cabBot.y - o.y) < RAIO_NO + o.raio + 3) {{
+          orbes.splice(i, 1);
+          bot.comprimentoAlvo += 2;
+          orbes.push(criarOrbe(undefined, undefined, o.corIdx));
+          break;
+        }}
+      }}
+    }}
+
+    while (orbes.length < QTD_ORBES) {{
+      orbes.push(criarOrbe());
+    }}
+  }}
+
+  function desenharGradeHexagonal() {{
+    ctx.fillStyle = "#121318";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const raioHex = 17;
+    const dx = raioHex * 1.5;
+    const dy = raioHex * Math.sqrt(3);
+
+    ctx.strokeStyle = "#1d1f27";
+    ctx.lineWidth = 1.4;
+
+    for (let col = -1; col < canvas.width / dx + 2; col++) {{
+      for (let row = -1; row < canvas.height / dy + 2; row++) {{
+        const cx = col * dx;
+        const cy = row * dy + (col % 2 === 0 ? 0 : dy / 2);
+
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {{
+          const ang = (Math.PI / 3) * i;
+          const px = cx + raioHex * Math.cos(ang);
+          const py = cy + raioHex * Math.sin(ang);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }}
+        ctx.closePath();
+        ctx.stroke();
+      }}
+    }}
+  }}
+
+  function desenharAcessorios(cabeca, angulo) {{
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(cabeca.x, cabeca.y);
     ctx.rotate(angulo);
 
     if (ACESSORIOS.has("faixa")) {{
       ctx.fillStyle = "#f43f5e";
-      ctx.fillRect(-4, -TAM_CELULA * 0.42, 8, TAM_CELULA * 0.84);
+      ctx.fillRect(-4, -RAIO_NO, 8, RAIO_NO * 2);
     }}
 
     if (ACESSORIOS.has("oculos")) {{
-      ctx.fillStyle = "#090d16";
+      ctx.fillStyle = "#09090b";
       ctx.strokeStyle = "#f8fafc";
       ctx.lineWidth = 1.4;
-      ctx.fillRect(1, -8, 7, 6);
-      ctx.strokeRect(1, -8, 7, 6);
-      ctx.fillRect(1, 2, 7, 6);
-      ctx.strokeRect(1, 2, 7, 6);
+      ctx.fillRect(1, -7.5, 7, 5.5);
+      ctx.strokeRect(1, -7.5, 7, 5.5);
+      ctx.fillRect(1, 2, 7, 5.5);
+      ctx.strokeRect(1, 2, 7, 5.5);
       ctx.beginPath();
       ctx.moveTo(4, -2);
       ctx.lineTo(4, 2);
@@ -397,11 +587,11 @@ else:
     if (ACESSORIOS.has("coroa")) {{
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
-      ctx.moveTo(-7, -TAM_CELULA * 0.42);
-      ctx.lineTo(-3, -TAM_CELULA * 0.72);
-      ctx.lineTo(0, -TAM_CELULA * 0.48);
-      ctx.lineTo(4, -TAM_CELULA * 0.75);
-      ctx.lineTo(7, -TAM_CELULA * 0.42);
+      ctx.moveTo(-6, -RAIO_NO - 1);
+      ctx.lineTo(-2, -RAIO_NO - 8);
+      ctx.lineTo(1, -RAIO_NO - 3);
+      ctx.lineTo(4, -RAIO_NO - 9);
+      ctx.lineTo(7, -RAIO_NO - 1);
       ctx.closePath();
       ctx.fill();
     }}
@@ -409,105 +599,121 @@ else:
     ctx.restore();
   }}
 
-  function desenharSaida() {{
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  function desenharCobra(cobra, ehJogador) {{
+    const nos = cobra.nos;
+    if (nos.length === 0) return;
 
-    // Grade clássica
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= CELULAS; i++) {{
-      const pos = i * TAM_CELULA;
-      ctx.beginPath();
-      ctx.moveTo(pos, 0);
-      ctx.lineTo(pos, canvas.height);
-      ctx.stroke();
+    ctx.save();
+    ctx.shadowColor = cobra.brilho;
+    ctx.shadowBlur = ehJogador ? 12 : 8;
+
+    for (let i = nos.length - 1; i >= 0; i--) {{
+      const no = nos[i];
+      const afunilamento = i > nos.length - 7 ? Math.max(0.55, (nos.length - i) / 7) : 1;
+      const r = (i === 0 ? RAIO_NO + 1.2 : RAIO_NO) * afunilamento;
 
       ctx.beginPath();
-      ctx.moveTo(0, pos);
-      ctx.lineTo(canvas.width, pos);
-      ctx.stroke();
+      ctx.arc(no.x, no.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0
+        ? (ehJogador ? COR_CABECA : cobra.destaque)
+        : corSegmento(i, cobra.arcoiris, ehJogador ? COR_CORPO : cobra.base, ehJogador ? COR_CABECA : cobra.destaque);
+      ctx.fill();
     }}
+
+    ctx.shadowBlur = 0;
+
+    // Olhos expressivos na cabeça
+    const cab = nos[0];
+    const perpX = -Math.sin(cobra.angulo) * 4.5;
+    const perpY = Math.cos(cobra.angulo) * 4.5;
+    const fwdX = Math.cos(cobra.angulo) * 3.2;
+    const fwdY = Math.sin(cobra.angulo) * 3.2;
+
+    for (const sinal of [-1, 1]) {{
+      const ox = cab.x + fwdX + perpX * sinal;
+      const oy = cab.y + fwdY + perpY * sinal;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ox + Math.cos(cobra.angulo) * 1.2, oy + Math.sin(cobra.angulo) * 1.2, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = "#09090b";
+      ctx.fill();
+    }}
+
+    if (ehJogador) {{
+      desenharAcessorios(cab, cobra.angulo);
+    }}
+
+    ctx.restore();
+  }}
+
+  function desenharSaida() {{
+    desenharGradeHexagonal();
 
     if (ACESSORIOS.has("rastro")) {{
       for (let i = 0; i < rastro.length; i++) {{
         const p = rastro[i];
         const frac = (i + 1) / rastro.length;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, RAIO_NO * 0.5 * frac, 0, Math.PI * 2);
         ctx.fillStyle = COR_CABECA;
-        ctx.globalAlpha = frac * 0.25;
-        ctx.fillRect(
-          p.x * TAM_CELULA + 4,
-          p.y * TAM_CELULA + 4,
-          TAM_CELULA - 8,
-          TAM_CELULA - 8
-        );
+        ctx.globalAlpha = frac * 0.35;
+        ctx.fill();
       }}
       ctx.globalAlpha = 1;
     }}
 
-    // Fruta centralizada na célula
-    ctx.font = `${{Math.floor(TAM_CELULA * 0.78)}}px sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(
-      fruta.emoji,
-      (fruta.x + 0.5) * TAM_CELULA,
-      (fruta.y + 0.5) * TAM_CELULA + 1
-    );
-
-    // Corpo da cobrinha em blocos na grade
-    for (let i = snake.length - 1; i >= 0; i--) {{
-      const seg = snake[i];
-      const ehCabeca = i === 0;
-      ctx.fillStyle = ehCabeca ? COR_CABECA : COR_CORPO;
-      const pad = ehCabeca ? 1.5 : 2.5;
+    const agora = performance.now() * 0.005;
+    for (const o of orbes) {{
+      const pulso = 1 + Math.sin(agora + o.fase) * 0.18;
+      ctx.save();
+      ctx.shadowColor = o.cor;
+      ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.roundRect(
-        seg.x * TAM_CELULA + pad,
-        seg.y * TAM_CELULA + pad,
-        TAM_CELULA - pad * 2,
-        TAM_CELULA - pad * 2,
-        5
-      );
+      ctx.arc(o.x, o.y, o.raio * pulso, 0, Math.PI * 2);
+      ctx.fillStyle = o.cor;
       ctx.fill();
+      ctx.restore();
     }}
 
-    if (snake.length > 0) {{
-      desenharAcessoriosCabeca(snake[0]);
+    for (const bot of bots) {{
+      desenharCobra(bot, false);
     }}
+
+    desenharCobra(jogador, true);
   }}
 
   function iniciar() {{
-    const meio = Math.floor(CELULAS / 2);
-    snake = [
-      {{ x: meio, y: meio }},
-      {{ x: meio - 1, y: meio }},
-      {{ x: meio - 2, y: meio }},
-      {{ x: meio - 3, y: meio }}
-    ];
+    jogador = criarCobra(
+      canvas.width / 2,
+      canvas.height / 2,
+      0,
+      14,
+      VELOCIDADE_INICIAL,
+      {{ base: COR_CORPO, destaque: COR_CABECA, brilho: COR_BRILHO, arcoiris: ARCO_IRIS }}
+    );
+    bots = [];
+    for (let i = 0; i < QTD_BOTS; i++) {{
+      bots.push(criarBot(i));
+    }}
+    orbes = [];
+    for (let i = 0; i < QTD_ORBES; i++) {{
+      orbes.push(criarOrbe());
+    }}
     rastro = [];
-    dirAtual = {{ x: 1, y: 0 }};
-    filaDirecao = [];
     placar = 0;
-    intervaloMs = INTERVALO_INICIAL;
-    fruta = sortearFruta(-1);
-    indiceFruta = fruta.idx;
     encerrado = false;
-    ultimoPasso = performance.now();
     atualizarHud();
-    desenharSaida();
 
-    function loop(agora) {{
+    function loop() {{
       if (encerrado) return;
-      if (agora - ultimoPasso >= intervaloMs) {{
-        ultimoPasso = agora;
-        darPasso();
-        if (!encerrado) {{
-          desenharSaida();
-        }}
-      }}
+      atualizarProcessos();
+      desenharSaida();
       animId = requestAnimationFrame(loop);
     }}
-
     animId = requestAnimationFrame(loop);
   }}
 
@@ -518,7 +724,7 @@ else:
 </html>
 """
 
-    components.html(jogo_html, height=610)
+    components.html(jogo_html, height=690)
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
