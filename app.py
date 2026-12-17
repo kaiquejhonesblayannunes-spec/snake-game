@@ -4,9 +4,71 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - 100 Acessórios", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Trilha Sonora", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
+PASTA_MUSICAS = Path("musicas")
+
+MUSICAS_DISPONIVEIS = [
+    {
+        "id": "sem_musica",
+        "titulo": "🔇 Sem música (Silêncio)",
+        "arquivo": "",
+        "bpm": 0,
+        "escala": [],
+        "onda": "sine",
+    },
+    {
+        "id": "oqcsente",
+        "titulo": "🎵 Boladin 211 - OQCSENTE (Prod. Gibin, BeatByDrey, Prod Lozer)",
+        "arquivo": "musicas/01_oqcsente.mp3",
+        "bpm": 124,
+        "escala": [110.0, 130.81, 146.83, 164.81, 196.0, 220.0],
+        "onda": "sawtooth",
+    },
+    {
+        "id": "mulher_do_chefe_2",
+        "titulo": "🎵 Boladin 211 - Mulher do Chefe 2 (Prod. DJ Neeh)",
+        "arquivo": "musicas/02_mulher_do_chefe_2.mp3",
+        "bpm": 118,
+        "escala": [98.0, 116.54, 130.81, 146.83, 174.61, 196.0],
+        "onda": "triangle",
+    },
+    {
+        "id": "traje_do_colorado",
+        "titulo": "🎵 Boladin 211 - Traje do Colorado (Prod. DJ Neeh)",
+        "arquivo": "musicas/03_traje_do_colorado.mp3",
+        "bpm": 128,
+        "escala": [123.47, 146.83, 164.81, 185.0, 220.0, 246.94],
+        "onda": "square",
+    },
+    {
+        "id": "paro_no_tempo",
+        "titulo": "🎵 Boladin211 - Paro No Tempo (Prod.Dj GM, Oldilla)",
+        "arquivo": "musicas/04_paro_no_tempo.mp3",
+        "bpm": 106,
+        "escala": [87.31, 110.0, 130.81, 146.83, 164.81, 196.0],
+        "onda": "sine",
+    },
+    {
+        "id": "ninguem_deu_nada",
+        "titulo": "🎵 Ninguém Deu Nada pra Nós - DJ Alle da Coro feat. Oruam, Tz da Coronel e Boladin 211",
+        "arquivo": "musicas/05_ninguem_deu_nada.mp3",
+        "bpm": 120,
+        "escala": [103.83, 123.47, 138.59, 155.56, 185.0, 207.65],
+        "onda": "sawtooth",
+    },
+    {
+        "id": "polo_branca",
+        "titulo": '🎵 DJ GM e Oldilla "Polo Branca" MCs Kako, Vinny, Leozinho ZS, Piedro e Magal',
+        "arquivo": "musicas/06_polo_branca.mp3",
+        "bpm": 126,
+        "escala": [116.54, 138.59, 155.56, 174.61, 207.65, 233.08],
+        "onda": "triangle",
+    },
+]
+
+MAPA_MUSICAS = {m["id"]: m for m in MUSICAS_DISPONIVEIS}
 
 PALETAS_PRONTAS = {
     "Personalizada (Escolher Cores)": {"cabeca": "#f472b6", "corpo": "#38bdf8", "detalhe": "#facc15", "brilho": "#a855f7", "padrao": "degrade"},
@@ -104,6 +166,7 @@ def carregar_armazenamento() -> dict:
         "recorde": 0,
         "ultima_pontuacao": 0,
         "nome": "Cobrinha",
+        "musica_id": "oqcsente",
         "paleta": "Arco-Íris Vibrante",
         "cor_cabeca": "#f472b6",
         "cor_corpo": "#38bdf8",
@@ -122,6 +185,9 @@ def carregar_armazenamento() -> dict:
         padrao_salvo = dados.get("padrao_pintura", padrao["padrao_pintura"])
         if padrao_salvo not in PADROES_PINTURA:
             padrao_salvo = padrao["padrao_pintura"]
+        musica_salva = dados.get("musica_id", padrao["musica_id"])
+        if musica_salva not in MAPA_MUSICAS:
+            musica_salva = padrao["musica_id"]
         acessorios_salvos = dados.get("acessorios", padrao["acessorios"])
         if not isinstance(acessorios_salvos, list):
             acessorios_salvos = padrao["acessorios"]
@@ -131,6 +197,7 @@ def carregar_armazenamento() -> dict:
             "recorde": int(dados.get("recorde", 0)),
             "ultima_pontuacao": int(dados.get("ultima_pontuacao", 0)),
             "nome": nome_salvo,
+            "musica_id": musica_salva,
             "paleta": paleta_salva,
             "cor_cabeca": str(dados.get("cor_cabeca", padrao["cor_cabeca"])),
             "cor_corpo": str(dados.get("cor_corpo", padrao["cor_corpo"])),
@@ -157,6 +224,9 @@ if "storage" not in st.session_state:
 if "nome_cobra" not in st.session_state:
     st.session_state.nome_cobra = st.session_state.storage["nome"]
 
+if "musica_id" not in st.session_state:
+    st.session_state.musica_id = st.session_state.storage["musica_id"]
+
 for campo in ["paleta", "cor_cabeca", "cor_corpo", "cor_detalhe", "cor_brilho", "padrao_pintura"]:
     if campo not in st.session_state:
         st.session_state[campo] = st.session_state.storage[campo]
@@ -182,6 +252,7 @@ def salvar_preferencias() -> None:
     nome_limpo = (st.session_state.nome_cobra or "").strip()[:24] or "Cobrinha"
     st.session_state.nome_cobra = nome_limpo
     st.session_state.storage["nome"] = nome_limpo
+    st.session_state.storage["musica_id"] = st.session_state.musica_id
     st.session_state.storage["paleta"] = st.session_state.paleta
     st.session_state.storage["cor_cabeca"] = st.session_state.cor_cabeca
     st.session_state.storage["cor_corpo"] = st.session_state.cor_corpo
@@ -201,7 +272,16 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Nome, Cores e 100 Acessórios")
+    st.subheader("Tela Inicial — Música, Nome, Cores e 100 Acessórios")
+
+    ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
+    musica_escolhida = st.selectbox(
+        "Escolha a música da partida",
+        options=ids_musicas,
+        format_func=lambda mid: MAPA_MUSICAS[mid]["titulo"],
+        index=ids_musicas.index(st.session_state.musica_id),
+    )
+    st.session_state.musica_id = musica_escolhida
 
     nome_digitado = st.text_input(
         "Escolha o nome da sua cobrinha",
@@ -314,6 +394,8 @@ if st.session_state.na_tela_inicial:
 else:
     nome_seguro = (st.session_state.nome_cobra or "Cobrinha").strip()[:24] or "Cobrinha"
     acessorios_json = json.dumps(st.session_state.acessorios_selecionados)
+    musica_cfg = MAPA_MUSICAS.get(st.session_state.musica_id, MAPA_MUSICAS["sem_musica"])
+    musica_json = json.dumps(musica_cfg, ensure_ascii=False)
 
     template_html = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -345,6 +427,32 @@ else:
     background: #18181b;
     border: 1px solid #27272a;
     font-size: 12px;
+  }
+  .barra-som {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    background: #141418;
+    border: 1px solid #27272a;
+    font-size: 11px;
+    color: #e4e4e7;
+  }
+  .btn-som {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid #3f3f46;
+    background: #27272a;
+    color: #fde047;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
   }
   .turbo-on {
     color: #facc15;
@@ -545,6 +653,11 @@ else:
     <span>Baús: <strong id="hud-baus">10</strong></span>
   </div>
 
+  <div class="barra-som">
+    <span id="info-musica">Faixa selecionada</span>
+    <button class="btn-som" id="btn-som" type="button">🔊 Som ON</button>
+  </div>
+
   <div class="barra-poderes" aria-label="Poderes">
     <div class="slot-poder">
       <span class="tecla-acima">1</span>
@@ -599,6 +712,8 @@ else:
   const hudTam = document.getElementById("hud-tam");
   const hudTurbo = document.getElementById("hud-turbo");
   const hudBaus = document.getElementById("hud-baus");
+  const infoMusica = document.getElementById("info-musica");
+  const btnSom = document.getElementById("btn-som");
   const avisoBau = document.getElementById("aviso-bau");
 
   const btnP1 = document.getElementById("btn-p1");
@@ -618,6 +733,7 @@ else:
   const COR_BRILHO = "__COR_BRILHO__";
   const PADRAO_PINTURA = "__PADRAO_PINTURA__";
   const ACESSORIOS = new Set(__ACESSORIOS__);
+  const MUSICA_CFG = __MUSICA_CFG__;
 
   const PALETA_ARCO_IRIS = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a855f7"];
   const CORES_FRUTAS = ["#ff5555", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#c77dff", "#80ed99"];
@@ -658,6 +774,113 @@ else:
   let placar = 0;
   let encerrado = false;
   let animId = null;
+
+  // Controle de áudio (arquivo local se existir ou batida sintética da faixa)
+  let somHabilitado = MUSICA_CFG.id !== "sem_musica";
+  let audioEl = null;
+  let audioCtx = null;
+  let synthTimer = null;
+  let passoBeat = 0;
+
+  infoMusica.textContent = MUSICA_CFG.titulo || "Sem música";
+  btnSom.textContent = somHabilitado ? "🔊 Som ON" : "🔇 Som OFF";
+
+  function pararAudio() {
+    if (synthTimer) {
+      clearInterval(synthTimer);
+      synthTimer = null;
+    }
+    if (audioEl) {
+      audioEl.pause();
+    }
+  }
+
+  function tocarBatidaSintetica() {
+    if (!somHabilitado || MUSICA_CFG.id === "sem_musica" || !MUSICA_CFG.escala || MUSICA_CFG.escala.length === 0) {
+      return;
+    }
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      const agora = audioCtx.currentTime;
+      const nota = MUSICA_CFG.escala[passoBeat % MUSICA_CFG.escala.length];
+      const fatorOitava = passoBeat % 8 === 4 ? 2 : 1;
+
+      const osc = audioCtx.createOscillator();
+      const ganho = audioCtx.createGain();
+      osc.type = MUSICA_CFG.onda || "triangle";
+      osc.frequency.setValueAtTime(nota * fatorOitava, agora);
+
+      ganho.gain.setValueAtTime(0.001, agora);
+      ganho.gain.linearRampToValueAtTime(0.045, agora + 0.015);
+      ganho.gain.exponentialRampToValueAtTime(0.0008, agora + 0.22);
+
+      osc.connect(ganho);
+      ganho.connect(audioCtx.destination);
+      osc.start(agora);
+      osc.stop(agora + 0.24);
+
+      passoBeat += 1;
+    } catch (_) {}
+  }
+
+  function iniciarAudio() {
+    pararAudio();
+    if (!somHabilitado || MUSICA_CFG.id === "sem_musica") return;
+
+    const iniciarSynth = () => {
+      if (synthTimer || !somHabilitado || encerrado) return;
+      const bpm = MUSICA_CFG.bpm || 120;
+      const intervaloMs = Math.max(140, Math.round((60 / bpm / 2) * 1000));
+      tocarBatidaSintetica();
+      synthTimer = setInterval(() => {
+        if (!encerrado && somHabilitado) {
+          tocarBatidaSintetica();
+        }
+      }, intervaloMs);
+    };
+
+    if (MUSICA_CFG.arquivo) {
+      if (!audioEl) {
+        audioEl = new Audio(MUSICA_CFG.arquivo);
+        audioEl.loop = true;
+        audioEl.volume = 0.65;
+        audioEl.addEventListener("error", () => {
+          iniciarSynth();
+        });
+      }
+      audioEl.play().catch(() => {
+        iniciarSynth();
+      });
+    } else {
+      iniciarSynth();
+    }
+  }
+
+  btnSom.addEventListener("click", () => {
+    if (MUSICA_CFG.id === "sem_musica") {
+      avisoBau.textContent = "Você escolheu 'Sem música' na tela inicial. Volte lá para escolher uma faixa!";
+      return;
+    }
+    somHabilitado = !somHabilitado;
+    btnSom.textContent = somHabilitado ? "🔊 Som ON" : "🔇 Som OFF";
+    if (somHabilitado) {
+      iniciarAudio();
+    } else {
+      pararAudio();
+    }
+  });
+
+  function garantirAudioAtivoPorInteracao() {
+    if (somHabilitado && MUSICA_CFG.id !== "sem_musica" && !synthTimer) {
+      iniciarAudio();
+    }
+  }
 
   let estoquePoderes = {
     ima: 1,
@@ -807,6 +1030,7 @@ else:
   }
 
   function ativarPoder(slotNumero, agoraMs = performance.now()) {
+    garantirAudioAtivoPorInteracao();
     if (encerrado) return;
     let chave = null;
     let nomeBonito = "";
@@ -912,11 +1136,13 @@ else:
 
   mobTurbo.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    garantirAudioAtivoPorInteracao();
     turboAlternadoMobile = !turboAlternadoMobile;
     atualizarHud();
   }, { passive: false });
 
   mobTurbo.addEventListener("click", () => {
+    garantirAudioAtivoPorInteracao();
     turboAlternadoMobile = !turboAlternadoMobile;
     atualizarHud();
   });
@@ -945,6 +1171,7 @@ else:
 
   joystickBase.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    garantirAudioAtivoPorInteracao();
     if (e.touches.length > 0) {
       atualizarJoystick(e.touches[0].clientX, e.touches[0].clientY);
     }
@@ -967,6 +1194,7 @@ else:
     encerrado = true;
     turboAtivo = false;
     turboAlternadoMobile = false;
+    pararAudio();
     cancelAnimationFrame(animId);
 
     try {
@@ -1003,6 +1231,7 @@ else:
   }
 
   canvas.addEventListener("mousedown", (e) => {
+    garantirAudioAtivoPorInteracao();
     atualizarPonteiro(e.clientX, e.clientY, "mouse");
     if (e.button === 0) {
       turboAtivo = true;
@@ -1028,6 +1257,7 @@ else:
 
   canvas.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    garantirAudioAtivoPorInteracao();
     if (e.touches.length > 0) {
       atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY, "mouse");
     }
@@ -1051,6 +1281,7 @@ else:
   }
 
   function tratarTecla(e) {
+    garantirAudioAtivoPorInteracao();
     const tecla = e.key.toLowerCase();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "1", "2", "3"].includes(tecla)) {
       e.preventDefault();
@@ -1883,8 +2114,10 @@ else:
     resetarJoystick();
     framesTurbo = 0;
     placar = 0;
+    passoBeat = 0;
     encerrado = false;
     atualizarHud();
+    iniciarAudio();
 
     function loop(agoraMs) {
       if (encerrado) return;
@@ -1912,9 +2145,10 @@ else:
         .replace("__COR_BRILHO__", st.session_state.cor_brilho)
         .replace("__PADRAO_PINTURA__", st.session_state.padrao_pintura)
         .replace("__ACESSORIOS__", acessorios_json)
+        .replace("__MUSICA_CFG__", musica_json)
     )
 
-    components.html(jogo_html, height=820)
+    components.html(jogo_html, height=850)
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
