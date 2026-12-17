@@ -349,10 +349,9 @@ def renderizar_previa_cores_mesmo_tamanho(
     return `rgb(${r}, ${g}, ${bl})`;
   }
 
-  function corSegmentoJogador(indice, total, agoraMs) {
+  function corSegmentoJogador(indice, total) {
     if (PADRAO_PINTURA === "arcoiris") {
-      const desloc = Math.floor(agoraMs * 0.012);
-      const idx = (Math.floor(indice / 2) + desloc) % PALETA_ARCO_IRIS.length;
+      const idx = Math.floor(indice / 2) % PALETA_ARCO_IRIS.length;
       return PALETA_ARCO_IRIS[idx];
     }
     if (PADRAO_PINTURA === "solido") {
@@ -366,7 +365,7 @@ def renderizar_previa_cores_mesmo_tamanho(
       return misturarCores(COR_CABECA, COR_CORPO, t);
     }
     if (PADRAO_PINTURA === "neon") {
-      const pulso = 0.5 + 0.5 * Math.sin(agoraMs * 0.01 - indice * 0.35);
+      const pulso = 0.5 + 0.5 * Math.sin(indice * 0.65);
       return misturarCores(COR_CORPO, COR_DETALHE, pulso);
     }
     if (PADRAO_PINTURA === "galaxia") {
@@ -377,7 +376,7 @@ def renderizar_previa_cores_mesmo_tamanho(
     return indice % 5 === 0 ? COR_DETALHE : COR_CORPO;
   }
 
-  function desenharGradeHexagonal(deslocX, deslocY) {
+  function desenharGradeHexagonalParada() {
     ctx.fillStyle = "#121318";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -385,19 +384,14 @@ def renderizar_previa_cores_mesmo_tamanho(
     const dx = raioHex * 1.5;
     const dy = raioHex * Math.sqrt(3);
 
-    const offsetX = ((deslocX % dx) + dx) % dx;
-    const offsetY = ((deslocY % dy) + dy) % dy;
-    const baseCol = Math.floor(deslocX / dx);
-
     ctx.strokeStyle = "#1e2029";
     ctx.lineWidth = 1.4;
 
-    for (let col = -2; col < canvas.width / dx + 3; col++) {
-      const colReal = baseCol + col;
-      const paridade = ((colReal % 2) + 2) % 2;
-      for (let row = -2; row < canvas.height / dy + 3; row++) {
-        const cx = col * dx - offsetX;
-        const cy = row * dy - offsetY + (paridade === 0 ? 0 : dy / 2);
+    for (let col = -1; col < canvas.width / dx + 2; col++) {
+      const paridade = ((col % 2) + 2) % 2;
+      for (let row = -1; row < canvas.height / dy + 2; row++) {
+        const cx = col * dx;
+        const cy = row * dy + (paridade === 0 ? 0 : dy / 2);
 
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
@@ -620,20 +614,19 @@ def renderizar_previa_cores_mesmo_tamanho(
     ctx.restore();
   }
 
-  function loop(agoraMs) {
-    const t = agoraMs * 0.0022;
+  function desenharCobrinhaParada() {
+    desenharGradeHexagonalParada();
+
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
-    const cabX = cx + Math.cos(t * 0.8) * 32;
-    const cabY = cy + Math.sin(t * 1.3) * 24;
-    const angulo = Math.atan2(Math.cos(t * 1.3) * 24 * 1.3, -Math.sin(t * 0.8) * 32 * 0.8);
-
-    desenharGradeHexagonal(t * 26, t * 18);
+    const cabX = cx + 36;
+    const cabY = cy;
+    const angulo = 0;
 
     const nos = [];
     for (let i = 0; i < QTD_NOS; i++) {
       const dist = i * PASSO_NO;
-      const onda = Math.sin(t * 2.2 - i * 0.34) * 14;
+      const onda = Math.sin(i * 0.34) * 14;
       const px = cabX - Math.cos(angulo) * dist - Math.sin(angulo) * onda;
       const py = cabY - Math.sin(angulo) * dist + Math.cos(angulo) * onda;
       nos.push({ x: px, y: py });
@@ -657,7 +650,7 @@ def renderizar_previa_cores_mesmo_tamanho(
     if (ACESSORIOS.has("aura")) {
       ctx.save();
       ctx.strokeStyle = COR_BRILHO;
-      ctx.globalAlpha = 0.45 + 0.25 * Math.sin(agoraMs * 0.01);
+      ctx.globalAlpha = 0.58;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.arc(cabX, cabY, RAIO_NO + 9, 0, Math.PI * 2);
@@ -673,7 +666,7 @@ def renderizar_previa_cores_mesmo_tamanho(
       const r = (i === 0 ? RAIO_NO + 1.2 : RAIO_NO) * afunilamento;
       ctx.beginPath();
       ctx.arc(nos[i].x, nos[i].y, r, 0, Math.PI * 2);
-      ctx.fillStyle = i === 0 ? COR_CABECA : corSegmentoJogador(i, nos.length, agoraMs);
+      ctx.fillStyle = i === 0 ? COR_CABECA : corSegmentoJogador(i, nos.length);
       ctx.fill();
 
       if (ACESSORIOS.has("armadura") && i % 2 === 1) {
@@ -713,11 +706,9 @@ def renderizar_previa_cores_mesmo_tamanho(
     ctx.shadowBlur = 6;
     ctx.fillText(NOME_COBRA, cabX, cabY - RAIO_NO - 16);
     ctx.restore();
-
-    requestAnimationFrame(loop);
   }
 
-  requestAnimationFrame(loop);
+  desenharCobrinhaParada();
 })();
 </script>
 </body>
@@ -799,7 +790,7 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Amostra da Cobrinha (Mesmo Tamanho do Jogo), Músicas e Categorias de Acessórios")
+    st.subheader("Tela Inicial — Amostra Parada da Cobrinha (Mesmo Tamanho do Jogo), Músicas e Categorias de Acessórios")
 
     ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
     musica_escolhida = st.selectbox(
@@ -912,7 +903,7 @@ if st.session_state.na_tela_inicial:
     )
     st.session_state.padrao_pintura = padrao_escolhido
 
-    st.markdown("**Amostra ao vivo de como vai ficar a cobrinha (mesmo tamanho do campo de jogo):**")
+    st.markdown("**Amostra parada de como vai ficar a cobrinha (mesmo tamanho do campo de jogo):**")
     renderizar_previa_cores_mesmo_tamanho(
         nome_cobra=st.session_state.nome_cobra,
         cor_cabeca=st.session_state.cor_cabeca,
