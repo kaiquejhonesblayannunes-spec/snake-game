@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Streamlit", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Mapa Grande", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -13,6 +13,7 @@ CORES_COBRINHA = {
     "Verde Esmeralda": {"cabeca": "#4ade80", "corpo": "#15803d", "brilho": "#22c55e", "arcoiris": False},
     "Laranja Brasa": {"cabeca": "#fb923c", "corpo": "#c2410c", "brilho": "#f97316", "arcoiris": False},
     "Azul Cobalto": {"cabeca": "#60a5fa", "corpo": "#1d4ed8", "brilho": "#38bdf8", "arcoiris": False},
+    "Dourado Solar": {"cabeca": "#fde047", "corpo": "#ca8a04", "brilho": "#facc15", "arcoiris": False},
 }
 
 
@@ -22,7 +23,7 @@ def carregar_armazenamento() -> dict:
         "recorde": 0,
         "ultima_pontuacao": 0,
         "cor": "Arco-Íris",
-        "acessorios": ["oculos"],
+        "acessorios": ["oculos", "coroa"],
     }
     if not ARQUIVO_ARMAZENAMENTO.exists():
         return padrao
@@ -95,18 +96,28 @@ if st.session_state.na_tela_inicial:
     )
     st.session_state.cor_selecionada = cor_escolhida
 
-    st.write("Acessórios da cobrinha:")
-    c1, c2, c3, c4 = st.columns(4)
+    st.write("Acessórios da cobrinha (combine quantos quiser):")
     acessorios_atuais = set(st.session_state.acessorios_selecionados)
 
-    with c1:
+    r1c1, r1c2, r1c3, r1c4 = st.columns(4)
+    with r1c1:
         tem_oculos = st.checkbox("🕶️ Óculos", value="oculos" in acessorios_atuais)
-    with c2:
+    with r1c2:
         tem_coroa = st.checkbox("👑 Coroa", value="coroa" in acessorios_atuais)
-    with c3:
+    with r1c3:
         tem_faixa = st.checkbox("🎀 Faixa", value="faixa" in acessorios_atuais)
-    with c4:
+    with r1c4:
         tem_rastro = st.checkbox("✨ Rastro", value="rastro" in acessorios_atuais)
+
+    r2c1, r2c2, r2c3, r2c4 = st.columns(4)
+    with r2c1:
+        tem_chapeu = st.checkbox("🎩 Cartola", value="chapeu" in acessorios_atuais)
+    with r2c2:
+        tem_bigode = st.checkbox("🥸 Bigode", value="bigode" in acessorios_atuais)
+    with r2c3:
+        tem_asas = st.checkbox("🪽 Asas", value="asas" in acessorios_atuais)
+    with r2c4:
+        tem_antenas = st.checkbox("📡 Antenas", value="antenas" in acessorios_atuais)
 
     nova_lista_acessorios = []
     if tem_oculos:
@@ -117,11 +128,20 @@ if st.session_state.na_tela_inicial:
         nova_lista_acessorios.append("faixa")
     if tem_rastro:
         nova_lista_acessorios.append("rastro")
+    if tem_chapeu:
+        nova_lista_acessorios.append("chapeu")
+    if tem_bigode:
+        nova_lista_acessorios.append("bigode")
+    if tem_asas:
+        nova_lista_acessorios.append("asas")
+    if tem_antenas:
+        nova_lista_acessorios.append("antenas")
     st.session_state.acessorios_selecionados = nova_lista_acessorios
 
     st.caption(
-        "Controles: Mova o mouse na arena ou use Setas / WASD no teclado. "
-        "As bordas são abertas; bater no próprio corpo ou em adversários encerra a partida e volta para a tela inicial."
+        "Controles: Mova o mouse na tela ou use Setas / WASD no teclado. "
+        "A câmera acompanha sua cobra pelo mapa grande com 12 adversários. "
+        "Bater no próprio corpo ou em adversários encerra a partida e volta para a tela inicial."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -153,7 +173,7 @@ else:
   }}
   .hud {{
     width: 100%;
-    max-width: 600px;
+    max-width: 640px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -167,7 +187,7 @@ else:
   .wrapper {{
     position: relative;
     width: 100%;
-    max-width: 600px;
+    max-width: 640px;
     aspect-ratio: 1 / 1;
   }}
   canvas {{
@@ -178,6 +198,7 @@ else:
     background: #111216;
     border: 2px solid #27272a;
     cursor: crosshair;
+    touch-action: none;
   }}
   .dica {{
     margin-top: 8px;
@@ -190,14 +211,15 @@ else:
 <body>
   <div class="hud">
     <span>Placar: <strong id="hud-placar">0</strong></span>
+    <span>Tamanho: <strong id="hud-tam">14</strong></span>
     <span>Velocidade: <strong id="hud-vel">1.0x</strong></span>
-    <span>Adversários: <strong id="hud-bots">4</strong></span>
+    <span>Adversários: <strong id="hud-bots">12</strong></span>
   </div>
 
   <div class="wrapper">
-    <canvas id="campo" width="600" height="600"></canvas>
+    <canvas id="campo" width="640" height="640"></canvas>
   </div>
-  <div class="dica">Mouse: move/aponta na arena | Teclado: Setas ou WASD | Bordas abertas | Corpo ou adversário = volta ao início</div>
+  <div class="dica">Mouse/Touch ou Setas/WASD | Câmera acompanha sua cobra pelo mapa | Corpo ou adversário = volta ao início</div>
 
 <script>
 (() => {{
@@ -205,6 +227,7 @@ else:
   const canvas = document.getElementById("campo");
   const ctx = canvas.getContext("2d");
   const hudPlacar = document.getElementById("hud-placar");
+  const hudTam = document.getElementById("hud-tam");
   const hudVel = document.getElementById("hud-vel");
   const hudBots = document.getElementById("hud-bots");
 
@@ -215,27 +238,33 @@ else:
   const ACESSORIOS = new Set({acessorios_json});
 
   const PALETA_ARCO_IRIS = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a855f7"];
-  const CORES_FRUTAS = ["#ff5555", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#c77dff"];
+  const CORES_FRUTAS = ["#ff5555", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#c77dff", "#80ed99"];
   const ESTILOS_BOTS = [
-    {{ nome: "Laranja", base: "#f97316", destaque: "#fde047", brilho: "#fb923c", arcoiris: false }},
-    {{ nome: "Roxo", base: "#9333ea", destaque: "#d8b4fe", brilho: "#a855f7", arcoiris: false }},
-    {{ nome: "Azul", base: "#3b82f6", destaque: "#93c5fd", brilho: "#60a5fa", arcoiris: false }},
-    {{ nome: "Colorido", base: "#ec4899", destaque: "#fef08a", brilho: "#f472b6", arcoiris: true }}
+    {{ base: "#f97316", destaque: "#fde047", brilho: "#fb923c", arcoiris: false }},
+    {{ base: "#9333ea", destaque: "#d8b4fe", brilho: "#a855f7", arcoiris: false }},
+    {{ base: "#3b82f6", destaque: "#93c5fd", brilho: "#60a5fa", arcoiris: false }},
+    {{ base: "#10b981", destaque: "#a7f3d0", brilho: "#34d399", arcoiris: false }},
+    {{ base: "#e11d48", destaque: "#fda4af", brilho: "#fb7185", arcoiris: false }},
+    {{ base: "#ec4899", destaque: "#fef08a", brilho: "#f472b6", arcoiris: true }}
   ];
 
+  // Dimensões do mundo amplo (câmera segue o jogador)
+  const MUNDO_LARGURA = 2400;
+  const MUNDO_ALTURA = 2400;
   const RAIO_NO = 9.5;
-  const VELOCIDADE_INICIAL = 1.65;
+  const VELOCIDADE_INICIAL = 1.75;
   const VELOCIDADE_MAXIMA = 4.6;
-  const INCREMENTO_VEL = 0.09;
+  const INCREMENTO_VEL = 0.08;
   const PASSO_NO = 6.2;
-  const QTD_BOTS = 4;
-  const QTD_ORBES = 42;
+  const QTD_BOTS = 12;
+  const QTD_ORBES = 190;
 
   let jogador = null;
   let bots = [];
   let orbes = [];
   let rastro = [];
-  let alvoMouse = null;
+  let camera = {{ x: MUNDO_LARGURA / 2, y: MUNDO_ALTURA / 2 }};
+  let mouseTela = null;
   let controleAtivo = "mouse";
   let placar = 0;
   let encerrado = false;
@@ -249,15 +278,35 @@ else:
     return indice % 6 === 0 ? corDestaque : corPadrao;
   }}
 
+  // Distância mínima considerando bordas abertas (wrap-around)
+  function deltaWrapped(a, b, tamanho) {{
+    let d = a - b;
+    if (d > tamanho / 2) d -= tamanho;
+    if (d < -tamanho / 2) d += tamanho;
+    return d;
+  }}
+
+  function distWrapped(x1, y1, x2, y2) {{
+    const dx = deltaWrapped(x1, x2, MUNDO_LARGURA);
+    const dy = deltaWrapped(y1, y2, MUNDO_ALTURA);
+    return Math.hypot(dx, dy);
+  }}
+
+  function envolverMundo(ponto) {{
+    if (ponto.x < 0) ponto.x += MUNDO_LARGURA;
+    if (ponto.x >= MUNDO_LARGURA) ponto.x -= MUNDO_LARGURA;
+    if (ponto.y < 0) ponto.y += MUNDO_ALTURA;
+    if (ponto.y >= MUNDO_ALTURA) ponto.y -= MUNDO_ALTURA;
+  }}
+
   function criarOrbe(x, y, corIdxAnterior = -1) {{
     let corIdx = Math.floor(Math.random() * CORES_FRUTAS.length);
     if (CORES_FRUTAS.length > 1 && corIdx === corIdxAnterior) {{
       corIdx = (corIdx + 1) % CORES_FRUTAS.length;
     }}
-    const margem = 26;
     return {{
-      x: x !== undefined ? x : margem + Math.random() * (canvas.width - margem * 2),
-      y: y !== undefined ? y : margem + Math.random() * (canvas.height - margem * 2),
+      x: x !== undefined ? x : Math.random() * MUNDO_LARGURA,
+      y: y !== undefined ? y : Math.random() * MUNDO_ALTURA,
       cor: CORES_FRUTAS[corIdx],
       corIdx,
       raio: 5.5 + Math.random() * 2.5,
@@ -268,10 +317,12 @@ else:
   function criarCobra(x, y, angulo, tamanhoInicial, velocidade, config) {{
     const nos = [];
     for (let i = 0; i < tamanhoInicial; i++) {{
-      nos.push({{
+      const p = {{
         x: x - Math.cos(angulo) * i * PASSO_NO,
         y: y - Math.sin(angulo) * i * PASSO_NO
-      }});
+      }};
+      envolverMundo(p);
+      nos.push(p);
     }}
     return {{
       nos,
@@ -285,15 +336,25 @@ else:
 
   function criarBot(idx) {{
     const estilo = ESTILOS_BOTS[idx % ESTILOS_BOTS.length];
-    const margem = 85;
-    const x = margem + Math.random() * (canvas.width - margem * 2);
-    const y = margem + Math.random() * (canvas.height - margem * 2);
+    let x = Math.random() * MUNDO_LARGURA;
+    let y = Math.random() * MUNDO_ALTURA;
+    // Evita nascer em cima do jogador
+    if (jogador && jogador.nos.length > 0) {{
+      const cab = jogador.nos[0];
+      if (distWrapped(x, y, cab.x, cab.y) < 260) {{
+        x = (cab.x + 500) % MUNDO_LARGURA;
+        y = (cab.y + 500) % MUNDO_ALTURA;
+      }}
+    }}
     const ang = Math.random() * Math.PI * 2;
-    return criarCobra(x, y, ang, 16 + idx * 4, 1.45 + idx * 0.1, estilo);
+    const tam = 14 + (idx % 6) * 5;
+    const vel = 1.45 + (idx % 4) * 0.14;
+    return criarCobra(x, y, ang, tam, vel, estilo);
   }}
 
   function atualizarHud() {{
     hudPlacar.textContent = String(placar);
+    hudTam.textContent = String(jogador.nos.length);
     const fator = (jogador.velocidade / VELOCIDADE_INICIAL).toFixed(1);
     hudVel.textContent = fator + "x";
     hudBots.textContent = String(bots.length);
@@ -325,12 +386,13 @@ else:
     ctx.fillText("Placar final: " + placar, canvas.width / 2, canvas.height / 2 + 22);
   }}
 
-  function atualizarMouse(clientX, clientY) {{
+  // Entrada por mouse / touch (relativo ao centro da tela, onde está a cabeça)
+  function atualizarPonteiro(clientX, clientY) {{
     if (encerrado) return;
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
-    alvoMouse = {{
+    mouseTela = {{
       x: (clientX - rect.left) * scaleX,
       y: (clientY - rect.top) * scaleY
     }};
@@ -338,13 +400,28 @@ else:
   }}
 
   canvas.addEventListener("mousemove", (e) => {{
-    atualizarMouse(e.clientX, e.clientY);
+    atualizarPonteiro(e.clientX, e.clientY);
   }});
 
   canvas.addEventListener("mousedown", (e) => {{
-    atualizarMouse(e.clientX, e.clientY);
+    atualizarPonteiro(e.clientX, e.clientY);
   }});
 
+  canvas.addEventListener("touchstart", (e) => {{
+    e.preventDefault();
+    if (e.touches.length > 0) {{
+      atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY);
+    }}
+  }}, {{ passive: false }});
+
+  canvas.addEventListener("touchmove", (e) => {{
+    e.preventDefault();
+    if (e.touches.length > 0) {{
+      atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY);
+    }}
+  }}, {{ passive: false }});
+
+  // Entrada por teclado (Setas ou WASD)
   function definirAnguloTeclado(novoAngulo) {{
     if (encerrado || !jogador) return;
     let diff = novoAngulo - jogador.angulo;
@@ -372,21 +449,13 @@ else:
   }} catch (_) {{}}
 
   function atualizarAlvoJogador() {{
-    if (controleAtivo === "mouse" && alvoMouse && jogador.nos.length > 0) {{
-      const cab = jogador.nos[0];
-      const dx = alvoMouse.x - cab.x;
-      const dy = alvoMouse.y - cab.y;
-      if (Math.hypot(dx, dy) > 6) {{
+    if (controleAtivo === "mouse" && mouseTela) {{
+      const dx = mouseTela.x - canvas.width / 2;
+      const dy = mouseTela.y - canvas.height / 2;
+      if (Math.hypot(dx, dy) > 8) {{
         jogador.anguloAlvo = Math.atan2(dy, dx);
       }}
     }}
-  }}
-
-  function atravessarBordasAbertas(ponto) {{
-    if (ponto.x < 0) ponto.x += canvas.width;
-    if (ponto.x >= canvas.width) ponto.x -= canvas.width;
-    if (ponto.y < 0) ponto.y += canvas.height;
-    if (ponto.y >= canvas.height) ponto.y -= canvas.height;
   }}
 
   function avancarCobra(cobra, giroTaxa) {{
@@ -400,25 +469,20 @@ else:
       x: cabeca.x + Math.cos(cobra.angulo) * cobra.velocidade,
       y: cabeca.y + Math.sin(cobra.angulo) * cobra.velocidade
     }};
-    atravessarBordasAbertas(novaCabeca);
+    envolverMundo(novaCabeca);
 
     cobra.nos.unshift(novaCabeca);
 
     for (let i = 1; i < cobra.nos.length; i++) {{
       const prev = cobra.nos[i - 1];
       const curr = cobra.nos[i];
-      let dx = prev.x - curr.x;
-      let dy = prev.y - curr.y;
-
-      // Corrige salto quando o segmento anterior atravessa uma borda aberta
-      if (Math.abs(dx) > canvas.width / 2) dx -= Math.sign(dx) * canvas.width;
-      if (Math.abs(dy) > canvas.height / 2) dy -= Math.sign(dy) * canvas.height;
-
+      const dx = deltaWrapped(prev.x, curr.x, MUNDO_LARGURA);
+      const dy = deltaWrapped(prev.y, curr.y, MUNDO_ALTURA);
       const dist = Math.hypot(dx, dy) || 0.001;
       if (dist > PASSO_NO) {{
         curr.x = prev.x - (dx / dist) * PASSO_NO;
         curr.y = prev.y - (dy / dist) * PASSO_NO;
-        atravessarBordasAbertas(curr);
+        envolverMundo(curr);
       }}
     }}
 
@@ -431,7 +495,7 @@ else:
     const cabeca = cobra.nos[0];
     for (let i = 16; i < cobra.nos.length; i++) {{
       const no = cobra.nos[i];
-      if (Math.hypot(cabeca.x - no.x, cabeca.y - no.y) < RAIO_NO * 1.25) {{
+      if (distWrapped(cabeca.x, cabeca.y, no.x, no.y) < RAIO_NO * 1.25) {{
         return true;
       }}
     }}
@@ -441,7 +505,7 @@ else:
   function colidiuComOutraCobra(cabeca, outraCobra) {{
     for (let i = 0; i < outraCobra.nos.length; i++) {{
       const no = outraCobra.nos[i];
-      if (Math.hypot(cabeca.x - no.x, cabeca.y - no.y) < RAIO_NO * 1.55) {{
+      if (distWrapped(cabeca.x, cabeca.y, no.x, no.y) < RAIO_NO * 1.55) {{
         return true;
       }}
     }}
@@ -451,10 +515,11 @@ else:
   function atualizarIA(bot) {{
     const cabeca = bot.nos[0];
 
+    // Procura o orbe mais próximo
     let melhorOrbe = null;
     let menorDist = Infinity;
     for (const o of orbes) {{
-      const d = Math.hypot(o.x - cabeca.x, o.y - cabeca.y);
+      const d = distWrapped(o.x, o.y, cabeca.x, cabeca.y);
       if (d < menorDist) {{
         menorDist = d;
         melhorOrbe = o;
@@ -462,15 +527,29 @@ else:
     }}
 
     if (melhorOrbe) {{
-      bot.anguloAlvo = Math.atan2(melhorOrbe.y - cabeca.y, melhorOrbe.x - cabeca.x);
+      const dx = deltaWrapped(melhorOrbe.x, cabeca.x, MUNDO_LARGURA);
+      const dy = deltaWrapped(melhorOrbe.y, cabeca.y, MUNDO_ALTURA);
+      bot.anguloAlvo = Math.atan2(dy, dx);
     }}
 
-    const frenteX = cabeca.x + Math.cos(bot.angulo) * 34;
-    const frenteY = cabeca.y + Math.sin(bot.angulo) * 34;
+    // Desvia se detectar corpo do jogador ou de outro bot à frente
+    const frenteX = (cabeca.x + Math.cos(bot.angulo) * 38 + MUNDO_LARGURA) % MUNDO_LARGURA;
+    const frenteY = (cabeca.y + Math.sin(bot.angulo) * 38 + MUNDO_ALTURA) % MUNDO_ALTURA;
+
     for (const no of jogador.nos) {{
-      if (Math.hypot(frenteX - no.x, frenteY - no.y) < 26) {{
-        bot.anguloAlvo = bot.angulo + Math.PI / 2;
-        break;
+      if (distWrapped(frenteX, frenteY, no.x, no.y) < 30) {{
+        bot.anguloAlvo = bot.angulo + Math.PI * 0.65;
+        return;
+      }}
+    }}
+
+    for (const outro of bots) {{
+      if (outro === bot) continue;
+      for (const no of outro.nos) {{
+        if (distWrapped(frenteX, frenteY, no.x, no.y) < 28) {{
+          bot.anguloAlvo = bot.angulo - Math.PI * 0.65;
+          return;
+        }}
       }}
     }}
   }}
@@ -488,15 +567,15 @@ else:
     atualizarAlvoJogador();
     avancarCobra(jogador, 0.2);
 
+    const cabJogador = jogador.nos[0];
+    camera.x = cabJogador.x;
+    camera.y = cabJogador.y;
+
     if (ACESSORIOS.has("rastro")) {{
-      const cab = jogador.nos[0];
-      rastro.push({{ x: cab.x, y: cab.y }});
-      if (rastro.length > 26) rastro.shift();
+      rastro.push({{ x: cabJogador.x, y: cabJogador.y }});
+      if (rastro.length > 28) rastro.shift();
     }}
 
-    const cabJogador = jogador.nos[0];
-
-    // Sem morte na parede; morre apenas ao colidir com o próprio corpo ou com adversário
     if (bateuNoProprioCorpo(jogador)) {{
       voltarTelaInicial();
       return;
@@ -504,7 +583,7 @@ else:
 
     for (let i = orbes.length - 1; i >= 0; i--) {{
       const o = orbes[i];
-      if (Math.hypot(cabJogador.x - o.x, cabJogador.y - o.y) < RAIO_NO + o.raio + 4) {{
+      if (distWrapped(cabJogador.x, cabJogador.y, o.x, o.y) < RAIO_NO + o.raio + 4) {{
         orbes.splice(i, 1);
         placar += 1;
         jogador.comprimentoAlvo += 3;
@@ -520,11 +599,13 @@ else:
       avancarCobra(bot, 0.12);
       const cabBot = bot.nos[0];
 
+      // Jogador bateu no corpo do adversário -> morre e volta à tela inicial
       if (colidiuComOutraCobra(cabJogador, bot)) {{
         voltarTelaInicial();
         return;
       }}
 
+      // Adversário bateu no corpo do jogador -> adversário vira orbes
       if (colidiuComOutraCobra(cabBot, jogador)) {{
         transformarBotEmOrbes(bot);
         bots.splice(b, 1);
@@ -532,9 +613,23 @@ else:
         continue;
       }}
 
+      // Colisão entre adversários
+      let botEliminado = false;
+      for (let b2 = 0; b2 < bots.length; b2++) {{
+        if (b === b2) continue;
+        if (colidiuComOutraCobra(cabBot, bots[b2])) {{
+          transformarBotEmOrbes(bot);
+          bots.splice(b, 1);
+          bots.push(criarBot(Math.floor(Math.random() * 100)));
+          botEliminado = true;
+          break;
+        }}
+      }}
+      if (botEliminado) continue;
+
       for (let i = orbes.length - 1; i >= 0; i--) {{
         const o = orbes[i];
-        if (Math.hypot(cabBot.x - o.x, cabBot.y - o.y) < RAIO_NO + o.raio + 3) {{
+        if (distWrapped(cabBot.x, cabBot.y, o.x, o.y) < RAIO_NO + o.raio + 3) {{
           orbes.splice(i, 1);
           bot.comprimentoAlvo += 2;
           orbes.push(criarOrbe(undefined, undefined, o.corIdx));
@@ -548,21 +643,36 @@ else:
     }}
   }}
 
-  function desenharGradeHexagonal() {{
+  function mundoParaTela(wx, wy) {{
+    const dx = deltaWrapped(wx, camera.x, MUNDO_LARGURA);
+    const dy = deltaWrapped(wy, camera.y, MUNDO_ALTURA);
+    return {{
+      x: canvas.width / 2 + dx,
+      y: canvas.height / 2 + dy
+    }};
+  }}
+
+  function desenharGradeHexagonalCamera() {{
     ctx.fillStyle = "#121318";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const raioHex = 17;
+    const raioHex = 18;
     const dx = raioHex * 1.5;
     const dy = raioHex * Math.sqrt(3);
 
-    ctx.strokeStyle = "#1d1f27";
+    const offsetX = ((camera.x % dx) + dx) % dx;
+    const offsetY = ((camera.y % dy) + dy) % dy;
+    const baseCol = Math.floor(camera.x / dx);
+
+    ctx.strokeStyle = "#1e2029";
     ctx.lineWidth = 1.4;
 
-    for (let col = -1; col < canvas.width / dx + 2; col++) {{
-      for (let row = -1; row < canvas.height / dy + 2; row++) {{
-        const cx = col * dx;
-        const cy = row * dy + (col % 2 === 0 ? 0 : dy / 2);
+    for (let col = -2; col < canvas.width / dx + 3; col++) {{
+      const colReal = baseCol + col;
+      const paridade = ((colReal % 2) + 2) % 2;
+      for (let row = -2; row < canvas.height / dy + 3; row++) {{
+        const cx = col * dx - offsetX;
+        const cy = row * dy - offsetY + (paridade === 0 ? 0 : dy / 2);
 
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {{
@@ -578,16 +688,52 @@ else:
     }}
   }}
 
-  function desenharAcessorios(cabeca, angulo) {{
+  function desenharAcessorios(telaCabeca, angulo) {{
     ctx.save();
-    ctx.translate(cabeca.x, cabeca.y);
+    ctx.translate(telaCabeca.x, telaCabeca.y);
     ctx.rotate(angulo);
 
+    // Asas laterais
+    if (ACESSORIOS.has("asas")) {{
+      ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+      ctx.beginPath();
+      ctx.moveTo(-4, -RAIO_NO);
+      ctx.quadraticCurveTo(-14, -RAIO_NO - 14, -2, -RAIO_NO - 16);
+      ctx.quadraticCurveTo(3, -RAIO_NO - 8, 1, -RAIO_NO);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-4, RAIO_NO);
+      ctx.quadraticCurveTo(-14, RAIO_NO + 14, -2, RAIO_NO + 16);
+      ctx.quadraticCurveTo(3, RAIO_NO + 8, 1, RAIO_NO);
+      ctx.fill();
+    }}
+
+    // Antenas frontais
+    if (ACESSORIOS.has("antenas")) {{
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(5, -4);
+      ctx.quadraticCurveTo(13, -10, 16, -8);
+      ctx.moveTo(5, 4);
+      ctx.quadraticCurveTo(13, 10, 16, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(16, -8, 2.4, 0, Math.PI * 2);
+      ctx.arc(16, 8, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }}
+
+    // Faixa
     if (ACESSORIOS.has("faixa")) {{
       ctx.fillStyle = "#f43f5e";
       ctx.fillRect(-4, -RAIO_NO, 8, RAIO_NO * 2);
     }}
 
+    // Óculos escuros
     if (ACESSORIOS.has("oculos")) {{
       ctx.fillStyle = "#09090b";
       ctx.strokeStyle = "#f8fafc";
@@ -602,6 +748,16 @@ else:
       ctx.stroke();
     }}
 
+    // Bigode
+    if (ACESSORIOS.has("bigode")) {{
+      ctx.fillStyle = "#27272a";
+      ctx.beginPath();
+      ctx.ellipse(8.5, -3.2, 2.2, 4.2, 0.35, 0, Math.PI * 2);
+      ctx.ellipse(8.5, 3.2, 2.2, 4.2, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }}
+
+    // Coroa dourada
     if (ACESSORIOS.has("coroa")) {{
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
@@ -614,6 +770,18 @@ else:
       ctx.fill();
     }}
 
+    // Cartola
+    if (ACESSORIOS.has("chapeu")) {{
+      ctx.fillStyle = "#18181b";
+      ctx.strokeStyle = "#e4e4e7";
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-7, -RAIO_NO - 2, 14, 2.5);
+      ctx.fillRect(-4.5, -RAIO_NO - 11, 9, 9);
+      ctx.strokeRect(-4.5, -RAIO_NO - 11, 9, 9);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-4.5, -RAIO_NO - 4.5, 9, 2);
+    }}
+
     ctx.restore();
   }}
 
@@ -621,17 +789,31 @@ else:
     const nos = cobra.nos;
     if (nos.length === 0) return;
 
+    const cabTela = mundoParaTela(nos[0].x, nos[0].y);
+    // Otimização: ignora cobras totalmente fora da área visível da câmera
+    if (
+      cabTela.x < -380 ||
+      cabTela.x > canvas.width + 380 ||
+      cabTela.y < -380 ||
+      cabTela.y > canvas.height + 380
+    ) {{
+      return;
+    }}
+
     ctx.save();
     ctx.shadowColor = cobra.brilho;
     ctx.shadowBlur = ehJogador ? 12 : 8;
 
     for (let i = nos.length - 1; i >= 0; i--) {{
-      const no = nos[i];
+      const pTela = mundoParaTela(nos[i].x, nos[i].y);
+      if (pTela.x < -30 || pTela.x > canvas.width + 30 || pTela.y < -30 || pTela.y > canvas.height + 30) {{
+        continue;
+      }}
       const afunilamento = i > nos.length - 7 ? Math.max(0.55, (nos.length - i) / 7) : 1;
       const r = (i === 0 ? RAIO_NO + 1.2 : RAIO_NO) * afunilamento;
 
       ctx.beginPath();
-      ctx.arc(no.x, no.y, r, 0, Math.PI * 2);
+      ctx.arc(pTela.x, pTela.y, r, 0, Math.PI * 2);
       ctx.fillStyle = i === 0
         ? (ehJogador ? COR_CABECA : cobra.destaque)
         : corSegmento(i, cobra.arcoiris, ehJogador ? COR_CORPO : cobra.base, ehJogador ? COR_CABECA : cobra.destaque);
@@ -640,15 +822,15 @@ else:
 
     ctx.shadowBlur = 0;
 
-    const cab = nos[0];
+    // Olhos expressivos na cabeça
     const perpX = -Math.sin(cobra.angulo) * 4.5;
     const perpY = Math.cos(cobra.angulo) * 4.5;
     const fwdX = Math.cos(cobra.angulo) * 3.2;
     const fwdY = Math.sin(cobra.angulo) * 3.2;
 
     for (const sinal of [-1, 1]) {{
-      const ox = cab.x + fwdX + perpX * sinal;
-      const oy = cab.y + fwdY + perpY * sinal;
+      const ox = cabTela.x + fwdX + perpX * sinal;
+      const oy = cabTela.y + fwdY + perpY * sinal;
       ctx.beginPath();
       ctx.arc(ox, oy, 3.6, 0, Math.PI * 2);
       ctx.fillStyle = "#ffffff";
@@ -661,31 +843,68 @@ else:
     }}
 
     if (ehJogador) {{
-      desenharAcessorios(cab, cobra.angulo);
+      desenharAcessorios(cabTela, cobra.angulo);
     }}
 
     ctx.restore();
   }}
 
-  function desenharSaida() {{
-    desenharGradeHexagonal();
+  function desenharMinimapa() {{
+    const tam = 104;
+    const margem = 12;
+    const mx = canvas.width - tam - margem;
+    const my = canvas.height - tam - margem;
 
-    if (controleAtivo === "mouse" && alvoMouse) {{
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 16, 22, 0.78)";
+    ctx.strokeStyle = "rgba(161, 161, 170, 0.35)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, tam, tam, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pontos dos adversários no minimapa
+    for (const bot of bots) {{
+      if (bot.nos.length === 0) continue;
+      const bx = mx + (bot.nos[0].x / MUNDO_LARGURA) * tam;
+      const by = my + (bot.nos[0].y / MUNDO_ALTURA) * tam;
+      ctx.fillStyle = bot.destaque;
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }}
+
+    // Ponto do jogador no minimapa
+    const jx = mx + (jogador.nos[0].x / MUNDO_LARGURA) * tam;
+    const jy = my + (jogador.nos[0].y / MUNDO_ALTURA) * tam;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(jx, jy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }}
+
+  function desenharSaida() {{
+    desenharGradeHexagonalCamera();
+
+    if (controleAtivo === "mouse" && mouseTela) {{
       ctx.save();
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.35)";
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.32)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(alvoMouse.x, alvoMouse.y, 7, 0, Math.PI * 2);
+      ctx.arc(mouseTela.x, mouseTela.y, 7, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }}
 
     if (ACESSORIOS.has("rastro")) {{
       for (let i = 0; i < rastro.length; i++) {{
-        const p = rastro[i];
+        const pTela = mundoParaTela(rastro[i].x, rastro[i].y);
         const frac = (i + 1) / rastro.length;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, RAIO_NO * 0.5 * frac, 0, Math.PI * 2);
+        ctx.arc(pTela.x, pTela.y, RAIO_NO * 0.5 * frac, 0, Math.PI * 2);
         ctx.fillStyle = COR_CABECA;
         ctx.globalAlpha = frac * 0.35;
         ctx.fill();
@@ -695,12 +914,16 @@ else:
 
     const agora = performance.now() * 0.005;
     for (const o of orbes) {{
+      const pTela = mundoParaTela(o.x, o.y);
+      if (pTela.x < -20 || pTela.x > canvas.width + 20 || pTela.y < -20 || pTela.y > canvas.height + 20) {{
+        continue;
+      }}
       const pulso = 1 + Math.sin(agora + o.fase) * 0.18;
       ctx.save();
       ctx.shadowColor = o.cor;
       ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(o.x, o.y, o.raio * pulso, 0, Math.PI * 2);
+      ctx.arc(pTela.x, pTela.y, o.raio * pulso, 0, Math.PI * 2);
       ctx.fillStyle = o.cor;
       ctx.fill();
       ctx.restore();
@@ -711,17 +934,19 @@ else:
     }}
 
     desenharCobra(jogador, true);
+    desenharMinimapa();
   }}
 
   function iniciar() {{
     jogador = criarCobra(
-      canvas.width / 2,
-      canvas.height / 2,
+      MUNDO_LARGURA / 2,
+      MUNDO_ALTURA / 2,
       0,
       14,
       VELOCIDADE_INICIAL,
       {{ base: COR_CORPO, destaque: COR_CABECA, brilho: COR_BRILHO, arcoiris: ARCO_IRIS }}
     );
+    camera = {{ x: jogador.nos[0].x, y: jogador.nos[0].y }};
     bots = [];
     for (let i = 0; i < QTD_BOTS; i++) {{
       bots.push(criarBot(i));
@@ -731,7 +956,7 @@ else:
       orbes.push(criarOrbe());
     }}
     rastro = [];
-    alvoMouse = null;
+    mouseTela = null;
     controleAtivo = "mouse";
     placar = 0;
     encerrado = false;
@@ -753,7 +978,7 @@ else:
 </html>
 """
 
-    components.html(jogo_html, height=690)
+    components.html(jogo_html, height=730)
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
