@@ -25,137 +25,11 @@ MUSICAS_DISPONIVEIS = [
         "notas": [130.81, 164.81, 196.00, 246.94, 220.00, 196.00, 164.81, 146.83],
     },
     {
-        "id": "modo_esquece_1_yt",
-        "titulo": "🌐 MODO ESQUECE - MC's GP, IG, Tuto, Aaron, Menor da VG, Traplaudo, Gui da Norte e LilKid (Com internet)",
-        "youtube_id": "gWQn6FQGPxs",
-        "bpm": 132,
-        "notas": [146.83, 174.61, 196.00, 220.00, 196.00, 174.61, 146.83, 130.81],
-    },
-    {
-        "id": "modo_esquece_2_yt",
-        "titulo": "🌐 MODO ESQUECE 2 - GR6 Explode (Com internet)",
-        "youtube_id": "C7jP811oMWg",
-        "bpm": 135,
-        "notas": [164.81, 196.00, 220.00, 261.63, 220.00, 196.00, 164.81, 146.83],
-    },
-    {
-        "id": "olha_nos_meus_olhos_yt",
-        "titulo": "🌐 OLHA NOS MEUS OLHOS - MC GP (Visualizer) Kaio Mix (Com internet)",
-        "youtube_id": "oDqmng92aYM",
-        "bpm": 126,
-        "notas": [174.61, 196.00, 220.00, 246.94, 220.00, 196.00, 174.61, 164.81],
-    },
-    {
-        "id": "oqcsente_yt",
-        "titulo": "🌐 Boladin 211 - OQCSENTE (Com internet)",
-        "youtube_id": "syCKz63Xzb0",
-        "bpm": 130,
-        "notas": [164.81, 196.00, 220.00, 196.00, 246.94, 220.00, 196.00, 164.81],
-    },
-    {
-        "id": "mulher_do_chefe_2_yt",
-        "titulo": "🌐 Boladin 211 - Mulher do Chefe 2 (Com internet)",
-        "youtube_id": "8i6tRN1NFMg",
-        "bpm": 134,
-        "notas": [146.83, 174.61, 220.00, 196.00, 174.61, 164.81, 146.83, 196.00],
-    },
-    {
-        "id": "traje_do_colorado_yt",
-        "titulo": "🌐 Boladin 211 - Traje do Colorado (Com internet)",
-        "youtube_id": "1jbDM4f0SrU",
-        "bpm": 128,
-        "notas": [130.81, 155.56, 196.00, 233.08, 196.00, 174.61, 155.56, 130.81],
-    },
-    {
-        "id": "paro_no_tempo_yt",
-        "titulo": "🌐 Boladin211 - Paro No Tempo (Com internet)",
-        "youtube_id": "BVyE6Nef6ao",
-        "bpm": 124,
-        "notas": [174.61, 207.65, 261.63, 233.08, 207.65, 196.00, 174.61, 155.56],
-    },
-    {
-        "id": "ninguem_deu_nada_yt",
-        "titulo": "🌐 Ninguém Deu Nada pra Nós - DJ Alle da Coro feat. Oruam, Tz da Coronel e Boladin 211 (Com internet)",
-        "youtube_id": "4VVTT3yx3KA",
-        "bpm": 132,
-        "notas": [196.00, 233.08, 261.63, 293.66, 261.63, 233.08, 196.00, 174.61],
-    },
-    {
-        "id": "polo_branca_yt",
-        "titulo": '🌐 DJ GM e Oldilla “Polo Branca” MCs Kako, Vinny, Leozinho ZS, Piedro e Magal (Com internet)',
-        "youtube_id": "X9bxhwy7DsI",
-        "bpm": 136,
-        "notas": [164.81, 164.81, 220.00, 246.94, 261.63, 246.94, 220.00, 196.00],
-    },
-    {
         "id": "lofi_madrugada_offline",
         "titulo": "💾 é madrugada - lofi relaxar e dormir (Batida Offline)",
         "youtube_id": "",
         "bpm": 82,
         "notas": [130.81, 164.81, 196.00, 246.94, 220.00, 196.00, 164.81, 146.83],
-    },
-    {
-        "id": "modo_esquece_1_offline",
-        "titulo": "💾 MODO ESQUECE - MC's GP, IG, Tuto e banda (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 132,
-        "notas": [146.83, 174.61, 196.00, 220.00, 196.00, 174.61, 146.83, 130.81],
-    },
-    {
-        "id": "modo_esquece_2_offline",
-        "titulo": "💾 MODO ESQUECE 2 - GR6 Explode (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 135,
-        "notas": [164.81, 196.00, 220.00, 261.63, 220.00, 196.00, 164.81, 146.83],
-    },
-    {
-        "id": "olha_nos_meus_olhos_offline",
-        "titulo": "💾 OLHA NOS MEUS OLHOS - MC GP (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 126,
-        "notas": [174.61, 196.00, 220.00, 246.94, 220.00, 196.00, 174.61, 164.81],
-    },
-    {
-        "id": "oqcsente_offline",
-        "titulo": "💾 Boladin 211 - OQCSENTE (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 130,
-        "notas": [164.81, 196.00, 220.00, 196.00, 246.94, 220.00, 196.00, 164.81],
-    },
-    {
-        "id": "mulher_do_chefe_2_offline",
-        "titulo": "💾 Boladin 211 - Mulher do Chefe 2 (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 134,
-        "notas": [146.83, 174.61, 220.00, 196.00, 174.61, 164.81, 146.83, 196.00],
-    },
-    {
-        "id": "traje_do_colorado_offline",
-        "titulo": "💾 Boladin 211 - Traje do Colorado (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 128,
-        "notas": [130.81, 155.56, 196.00, 233.08, 196.00, 174.61, 155.56, 130.81],
-    },
-    {
-        "id": "paro_no_tempo_offline",
-        "titulo": "💾 Boladin211 - Paro No Tempo (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 124,
-        "notas": [174.61, 207.65, 261.63, 233.08, 207.65, 196.00, 174.61, 155.56],
-    },
-    {
-        "id": "ninguem_deu_nada_offline",
-        "titulo": "💾 Ninguém Deu Nada pra Nós (Batida Offline)",
-        "youtube_id": "",
-        "bpm": 132,
-        "notas": [196.00, 233.08, 261.63, 293.66, 261.63, 233.08, 196.00, 174.61],
-    },
-    {
-        "id": "polo_branca_offline",
-        "titulo": '💾 DJ GM e Oldilla “Polo Branca” (Batida Offline)',
-        "youtube_id": "",
-        "bpm": 136,
-        "notas": [164.81, 164.81, 220.00, 246.94, 261.63, 246.94, 220.00, 196.00],
     },
 ]
 
@@ -313,6 +187,479 @@ def salvar_armazenamento(dados: dict) -> None:
     )
 
 
+def renderizar_previa_cores_mesmo_tamanho(
+    nome_cobra: str,
+    cor_cabeca: str,
+    cor_corpo: str,
+    cor_detalhe: str,
+    cor_brilho: str,
+    padrao_pintura: str,
+    acessorios: list[str],
+) -> None:
+    nome_seguro = (nome_cobra or "Cobrinha").strip()[:24] or "Cobrinha"
+    nome_escapado = nome_seguro.replace("\\", "\\\\").replace('"', '\\"')
+    acessorios_json = json.dumps(acessorios)
+
+    previa_html = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: transparent;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #f8fafc;
+    user-select: none;
+  }
+  .wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    aspect-ratio: 1 / 1;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 12px;
+    background: #111216;
+    border: 2px solid #27272a;
+  }
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <canvas id="campo-previa" width="640" height="640"></canvas>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("campo-previa");
+  const ctx = canvas.getContext("2d");
+
+  const NOME_COBRA = "__NOME_COBRA__";
+  const COR_CABECA = "__COR_CABECA__";
+  const COR_CORPO = "__COR_CORPO__";
+  const COR_DETALHE = "__COR_DETALHE__";
+  const COR_BRILHO = "__COR_BRILHO__";
+  const PADRAO_PINTURA = "__PADRAO_PINTURA__";
+  const ACESSORIOS = new Set(__ACESSORIOS__);
+
+  const PALETA_ARCO_IRIS = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a855f7"];
+  const RAIO_NO = 9.5;
+  const PASSO_NO = 6.2;
+  const QTD_NOS = 26;
+
+  function hexParaRgb(hex) {
+    const limpo = hex.replace("#", "");
+    const num = parseInt(limpo, 16);
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255
+    };
+  }
+
+  function misturarCores(hexA, hexB, fator) {
+    const a = hexParaRgb(hexA);
+    const b = hexParaRgb(hexB);
+    const r = Math.round(a.r + (b.r - a.r) * fator);
+    const g = Math.round(a.g + (b.g - a.g) * fator);
+    const bl = Math.round(a.b + (b.b - a.b) * fator);
+    return `rgb(${r}, ${g}, ${bl})`;
+  }
+
+  function corSegmentoJogador(indice, total, agoraMs) {
+    if (PADRAO_PINTURA === "arcoiris") {
+      const desloc = Math.floor(agoraMs * 0.012);
+      const idx = (Math.floor(indice / 2) + desloc) % PALETA_ARCO_IRIS.length;
+      return PALETA_ARCO_IRIS[idx];
+    }
+    if (PADRAO_PINTURA === "solido") {
+      return COR_CORPO;
+    }
+    if (PADRAO_PINTURA === "listrado") {
+      return Math.floor(indice / 3) % 2 === 0 ? COR_CORPO : COR_DETALHE;
+    }
+    if (PADRAO_PINTURA === "degrade") {
+      const t = total > 1 ? indice / (total - 1) : 0;
+      return misturarCores(COR_CABECA, COR_CORPO, t);
+    }
+    if (PADRAO_PINTURA === "neon") {
+      const pulso = 0.5 + 0.5 * Math.sin(agoraMs * 0.01 - indice * 0.35);
+      return misturarCores(COR_CORPO, COR_DETALHE, pulso);
+    }
+    if (PADRAO_PINTURA === "galaxia") {
+      if (indice % 5 === 0) return "#ffffff";
+      const t = 0.5 + 0.5 * Math.sin(indice * 0.25);
+      return misturarCores(COR_CORPO, COR_DETALHE, t);
+    }
+    return indice % 5 === 0 ? COR_DETALHE : COR_CORPO;
+  }
+
+  function desenharGradeHexagonal(deslocX, deslocY) {
+    ctx.fillStyle = "#121318";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const raioHex = 18;
+    const dx = raioHex * 1.5;
+    const dy = raioHex * Math.sqrt(3);
+
+    const offsetX = ((deslocX % dx) + dx) % dx;
+    const offsetY = ((deslocY % dy) + dy) % dy;
+    const baseCol = Math.floor(deslocX / dx);
+
+    ctx.strokeStyle = "#1e2029";
+    ctx.lineWidth = 1.4;
+
+    for (let col = -2; col < canvas.width / dx + 3; col++) {
+      const colReal = baseCol + col;
+      const paridade = ((colReal % 2) + 2) % 2;
+      for (let row = -2; row < canvas.height / dy + 3; row++) {
+        const cx = col * dx - offsetX;
+        const cy = row * dy - offsetY + (paridade === 0 ? 0 : dy / 2);
+
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i;
+          const px = cx + raioHex * Math.cos(ang);
+          const py = cy + raioHex * Math.sin(ang);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+  }
+
+  function desenharAcessorios(telaCabeca, angulo) {
+    ctx.save();
+    ctx.translate(telaCabeca.x, telaCabeca.y);
+    ctx.rotate(angulo);
+
+    if (ACESSORIOS.has("asas_anjo")) {
+      ctx.fillStyle = "rgba(248, 250, 252, 0.88)";
+      ctx.beginPath();
+      ctx.moveTo(-4, -RAIO_NO);
+      ctx.quadraticCurveTo(-15, -RAIO_NO - 15, -2, -RAIO_NO - 17);
+      ctx.quadraticCurveTo(4, -RAIO_NO - 8, 1, -RAIO_NO);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-4, RAIO_NO);
+      ctx.quadraticCurveTo(-15, RAIO_NO + 15, -2, RAIO_NO + 17);
+      ctx.quadraticCurveTo(4, RAIO_NO + 8, 1, RAIO_NO);
+      ctx.fill();
+    }
+
+    if (ACESSORIOS.has("asas_morcego")) {
+      ctx.fillStyle = "#312e81";
+      ctx.strokeStyle = "#a855f7";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -RAIO_NO);
+      ctx.lineTo(-14, -RAIO_NO - 14);
+      ctx.lineTo(-7, -RAIO_NO - 11);
+      ctx.lineTo(-2, -RAIO_NO - 15);
+      ctx.lineTo(2, -RAIO_NO);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-4, RAIO_NO);
+      ctx.lineTo(-14, RAIO_NO + 14);
+      ctx.lineTo(-7, RAIO_NO + 11);
+      ctx.lineTo(-2, RAIO_NO + 15);
+      ctx.lineTo(2, RAIO_NO);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("cachecol")) {
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-7, -RAIO_NO, 5, RAIO_NO * 2);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-6, -RAIO_NO, 2, RAIO_NO * 2);
+    }
+
+    if (ACESSORIOS.has("antenas")) {
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(5, -4);
+      ctx.quadraticCurveTo(13, -10, 16, -8);
+      ctx.moveTo(5, 4);
+      ctx.quadraticCurveTo(13, 10, 16, 8);
+      ctx.stroke();
+
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(16, -8, 2.4, 0, Math.PI * 2);
+      ctx.arc(16, 8, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (ACESSORIOS.has("unicornio")) {
+      ctx.fillStyle = "#fde047";
+      ctx.strokeStyle = "#f472b6";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(7, -3.5);
+      ctx.lineTo(20, 0);
+      ctx.lineTo(7, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("laco")) {
+      ctx.fillStyle = "#f43f5e";
+      ctx.beginPath();
+      ctx.moveTo(-2, -RAIO_NO - 2);
+      ctx.lineTo(-7, -RAIO_NO - 7);
+      ctx.lineTo(-7, -RAIO_NO + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-2, -RAIO_NO - 2);
+      ctx.lineTo(3, -RAIO_NO - 7);
+      ctx.lineTo(3, -RAIO_NO + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (ACESSORIOS.has("mascara")) {
+      ctx.fillStyle = "#18181b";
+      ctx.fillRect(0, -RAIO_NO + 0.5, 6, RAIO_NO * 2 - 1);
+    }
+
+    if (ACESSORIOS.has("oculos")) {
+      ctx.fillStyle = "#09090b";
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(1, -7.5, 7, 5.5);
+      ctx.strokeRect(1, -7.5, 7, 5.5);
+      ctx.fillRect(1, 2, 7, 5.5);
+      ctx.strokeRect(1, 2, 7, 5.5);
+      ctx.beginPath();
+      ctx.moveTo(4, -2);
+      ctx.lineTo(4, 2);
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("visor")) {
+      ctx.fillStyle = "rgba(34, 211, 238, 0.78)";
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(1, -8, 7, 16, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("monoculo")) {
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(4, 4.5, 3.6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("bigode")) {
+      ctx.fillStyle = "#27272a";
+      ctx.beginPath();
+      ctx.ellipse(8.5, -3.2, 2.2, 4.2, 0.35, 0, Math.PI * 2);
+      ctx.ellipse(8.5, 3.2, 2.2, 4.2, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (ACESSORIOS.has("fones")) {
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-3, -RAIO_NO - 3, 6, 4);
+      ctx.fillRect(-3, RAIO_NO - 1, 6, 4);
+      ctx.strokeStyle = "#e4e4e7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, RAIO_NO + 1.5, -Math.PI / 2, Math.PI / 2, true);
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("coroa")) {
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.moveTo(-6, -RAIO_NO - 1);
+      ctx.lineTo(-2, -RAIO_NO - 8);
+      ctx.lineTo(1, -RAIO_NO - 3);
+      ctx.lineTo(4, -RAIO_NO - 9);
+      ctx.lineTo(7, -RAIO_NO - 1);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (ACESSORIOS.has("cartola")) {
+      ctx.fillStyle = "#18181b";
+      ctx.strokeStyle = "#e4e4e7";
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(-7, -RAIO_NO - 2, 14, 2.5);
+      ctx.fillRect(-4.5, -RAIO_NO - 11, 9, 9);
+      ctx.strokeRect(-4.5, -RAIO_NO - 11, 9, 9);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-4.5, -RAIO_NO - 4.5, 9, 2);
+    }
+
+    if (ACESSORIOS.has("bone")) {
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(-1, -RAIO_NO - 1, 6, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(2, -RAIO_NO - 2.5, 8, 2.2);
+    }
+
+    if (ACESSORIOS.has("formatura")) {
+      ctx.fillStyle = "#09090b";
+      ctx.fillRect(-7, -RAIO_NO - 5, 14, 3);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(4, -RAIO_NO - 4);
+      ctx.lineTo(7, -RAIO_NO + 2);
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("aureola")) {
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-2, -RAIO_NO - 8, 7, 2.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function loop(agoraMs) {
+    const t = agoraMs * 0.0022;
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const cabX = cx + Math.cos(t * 0.8) * 32;
+    const cabY = cy + Math.sin(t * 1.3) * 24;
+    const angulo = Math.atan2(Math.cos(t * 1.3) * 24 * 1.3, -Math.sin(t * 0.8) * 32 * 0.8);
+
+    desenharGradeHexagonal(t * 26, t * 18);
+
+    const nos = [];
+    for (let i = 0; i < QTD_NOS; i++) {
+      const dist = i * PASSO_NO;
+      const onda = Math.sin(t * 2.2 - i * 0.34) * 14;
+      const px = cabX - Math.cos(angulo) * dist - Math.sin(angulo) * onda;
+      const py = cabY - Math.sin(angulo) * dist + Math.cos(angulo) * onda;
+      nos.push({ x: px, y: py });
+    }
+
+    if (ACESSORIOS.has("rastro")) {
+      for (let i = 1; i <= 10; i++) {
+        const frac = i / 10;
+        const rx = cabX - Math.cos(angulo) * (i * 8);
+        const ry = cabY - Math.sin(angulo) * (i * 8);
+        ctx.beginPath();
+        ctx.arc(rx, ry, RAIO_NO * 0.55 * frac, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? COR_CABECA : COR_DETALHE;
+        ctx.globalAlpha = frac * 0.35;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.save();
+    if (ACESSORIOS.has("aura")) {
+      ctx.save();
+      ctx.strokeStyle = COR_BRILHO;
+      ctx.globalAlpha = 0.45 + 0.25 * Math.sin(agoraMs * 0.01);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cabX, cabY, RAIO_NO + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.shadowColor = COR_BRILHO;
+    ctx.shadowBlur = 14;
+
+    for (let i = nos.length - 1; i >= 0; i--) {
+      const afunilamento = i > nos.length - 7 ? Math.max(0.55, (nos.length - i) / 7) : 1;
+      const r = (i === 0 ? RAIO_NO + 1.2 : RAIO_NO) * afunilamento;
+      ctx.beginPath();
+      ctx.arc(nos[i].x, nos[i].y, r, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? COR_CABECA : corSegmentoJogador(i, nos.length, agoraMs);
+      ctx.fill();
+
+      if (ACESSORIOS.has("armadura") && i % 2 === 1) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    ctx.shadowBlur = 0;
+
+    const perpX = -Math.sin(angulo) * 4.5;
+    const perpY = Math.cos(angulo) * 4.5;
+    const fwdX = Math.cos(angulo) * 3.2;
+    const fwdY = Math.sin(angulo) * 3.2;
+
+    for (const sinal of [-1, 1]) {
+      const ox = cabX + fwdX + perpX * sinal;
+      const oy = cabY + fwdY + perpY * sinal;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(ox + Math.cos(angulo) * 1.2, oy + Math.sin(angulo) * 1.2, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = "#09090b";
+      ctx.fill();
+    }
+
+    desenharAcessorios({ x: cabX, y: cabY }, angulo);
+
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f8fafc";
+    ctx.shadowColor = "#09090b";
+    ctx.shadowBlur = 6;
+    ctx.fillText(NOME_COBRA, cabX, cabY - RAIO_NO - 16);
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>"""
+
+    html_pronto = (
+        previa_html.replace("__NOME_COBRA__", nome_escapado)
+        .replace("__COR_CABECA__", cor_cabeca)
+        .replace("__COR_CORPO__", cor_corpo)
+        .replace("__COR_DETALHE__", cor_detalhe)
+        .replace("__COR_BRILHO__", cor_brilho)
+        .replace("__PADRAO_PINTURA__", padrao_pintura)
+        .replace("__ACESSORIOS__", acessorios_json)
+    )
+    components.html(html_pronto, height=660)
+
+
 if "storage" not in st.session_state:
     st.session_state.storage = carregar_armazenamento()
 
@@ -377,7 +724,7 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Músicas (Com Internet ou Offline), Volume, Cores e 100 Acessórios")
+    st.subheader("Tela Inicial — Prévia ao Vivo (Mesmo Tamanho do Jogo), Músicas e Cores")
 
     ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
     musica_escolhida = st.selectbox(
@@ -489,6 +836,16 @@ if st.session_state.na_tela_inicial:
         index=chaves_padroes.index(st.session_state.padrao_pintura),
     )
     st.session_state.padrao_pintura = padrao_escolhido
+
+    renderizar_previa_cores_mesmo_tamanho(
+        nome_cobra=st.session_state.nome_cobra,
+        cor_cabeca=st.session_state.cor_cabeca,
+        cor_corpo=st.session_state.cor_corpo,
+        cor_detalhe=st.session_state.cor_detalhe,
+        cor_brilho=st.session_state.cor_brilho,
+        padrao_pintura=st.session_state.padrao_pintura,
+        acessorios=st.session_state.acessorios_selecionados,
+    )
 
     st.write(f"Acessórios combináveis (100 disponíveis — {len(st.session_state.acessorios_selecionados)} selecionados):")
     acessorios_atuais = set(st.session_state.acessorios_selecionados)
@@ -939,7 +1296,6 @@ else:
   const NOTAS_MUSICA = __NOTAS_MUSICA__;
   const AUDIO_CUSTOM_URL = "__AUDIO_CUSTOM_URL__";
 
-  // Sistema de Áudio: YouTube (com internet, sem vídeo) | Arquivo Local | Batida Offline
   let ytPlayer = null;
   let ytPronto = false;
   let audioCtx = null;
@@ -1255,16 +1611,8 @@ else:
   let encerrado = false;
   let animId = null;
 
-  let estoquePoderes = {
-    ima: 1,
-    luneta: 1,
-    indestrutivel: 1
-  };
-  let poderesAte = {
-    ima: 0,
-    luneta: 0,
-    indestrutivel: 0
-  };
+  let estoquePoderes = { ima: 1, luneta: 1, indestrutivel: 1 };
+  let poderesAte = { ima: 0, luneta: 0, indestrutivel: 0 };
 
   function hexParaRgb(hex) {
     const limpo = hex.replace("#", "");
