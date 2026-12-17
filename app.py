@@ -136,81 +136,17 @@ def construir_100_acessorios() -> list[tuple[str, str]]:
 
 LISTA_ACESSORIOS = construir_100_acessorios()
 CHAVES_ACESSORIOS_VALIDAS = {chave for chave, _ in LISTA_ACESSORIOS}
-
-CATEGORIAS_ACESSORIOS: list[tuple[str, list[str]]] = [
-    (
-        "👑 Cabeça e Rosto",
-        [
-            "coroa", "cartola", "bone", "formatura", "laco", "fones",
-            "unicornio", "antenas", "aureola", "oculos", "visor",
-            "monoculo", "bigode", "mascara",
-        ],
-    ),
-    (
-        "✨ Corpo e Efeitos",
-        ["asas_anjo", "asas_morcego", "cachecol", "armadura", "rastro", "aura"],
-    ),
-    (
-        "🔥 Elementos e Natureza",
-        [
-            "ac_01", "ac_02", "ac_03", "ac_04", "ac_05", "ac_06", "ac_07", "ac_08",
-            "ac_21", "ac_22", "ac_23", "ac_24",
-            "ac_41", "ac_42", "ac_43", "ac_44", "ac_45", "ac_46", "ac_47", "ac_48",
-            "ac_61", "ac_62", "ac_63", "ac_64",
-            "ac_81", "ac_82", "ac_83", "ac_84",
-        ],
-    ),
-    (
-        "🐲 Criaturas e Fantasia",
-        [
-            "ac_09", "ac_10", "ac_11", "ac_12", "ac_13", "ac_14", "ac_15",
-            "ac_16", "ac_17", "ac_18", "ac_19", "ac_20",
-            "ac_49", "ac_50", "ac_51", "ac_52", "ac_53", "ac_54", "ac_55",
-            "ac_56", "ac_57", "ac_58", "ac_59", "ac_60",
-            "ac_85", "ac_86", "ac_87", "ac_88", "ac_89", "ac_90",
-        ],
-    ),
-    (
-        "🍓 Comidas e Festa",
-        [
-            "ac_25", "ac_26", "ac_27", "ac_28", "ac_29", "ac_30", "ac_31", "ac_32", "ac_33",
-            "ac_65", "ac_66", "ac_67", "ac_68", "ac_69", "ac_70", "ac_71", "ac_72", "ac_73",
-            "ac_91", "ac_92", "ac_93",
-        ],
-    ),
-    (
-        "🏆 Itens e Magia",
-        [
-            "ac_34", "ac_35", "ac_36", "ac_37", "ac_38", "ac_39", "ac_40",
-            "ac_74", "ac_75", "ac_76", "ac_77", "ac_78", "ac_79", "ac_80",
-            "ac_94", "ac_95", "ac_96", "ac_97", "ac_98", "ac_99", "ac_100",
-        ],
-    ),
-]
+MAPA_ROTULOS_ACESSORIOS = dict(LISTA_ACESSORIOS)
 
 
-def organizar_acessorios_por_categoria() -> list[tuple[str, list[tuple[str, str]]]]:
-    mapa_itens = dict(LISTA_ACESSORIOS)
-    usados: set[str] = set()
-    resultado: list[tuple[str, list[tuple[str, str]]]] = []
-
-    for nome_cat, chaves in CATEGORIAS_ACESSORIOS:
-        itens_cat = []
-        for chave in chaves:
-            if chave in mapa_itens and chave not in usados:
-                itens_cat.append((chave, mapa_itens[chave]))
-                usados.add(chave)
-        if itens_cat:
-            resultado.append((nome_cat, itens_cat))
-
-    restantes = [(k, v) for k, v in LISTA_ACESSORIOS if k not in usados]
-    if restantes:
-        resultado.append(("📦 Outros Acessórios", restantes))
-
-    return resultado
-
-
-CATEGORIAS_ORGANIZADAS = organizar_acessorios_por_categoria()
+def normalizar_acessorio_unico(valor: object, padrao: str | None = "oculos") -> str | None:
+    if isinstance(valor, str) and valor in CHAVES_ACESSORIOS_VALIDAS:
+        return valor
+    if isinstance(valor, list):
+        for item in valor:
+            if isinstance(item, str) and item in CHAVES_ACESSORIOS_VALIDAS:
+                return item
+    return padrao
 
 
 def carregar_armazenamento() -> dict:
@@ -226,7 +162,7 @@ def carregar_armazenamento() -> dict:
         "cor_detalhe": "#facc15",
         "cor_brilho": "#a855f7",
         "padrao_pintura": "arcoiris",
-        "acessorios": ["oculos", "coroa", "rastro"],
+        "acessorio": "oculos",
     }
     if not ARQUIVO_ARMAZENAMENTO.exists():
         return padrao
@@ -246,10 +182,12 @@ def carregar_armazenamento() -> dict:
         except (TypeError, ValueError):
             vol_salvo = padrao["volume"]
         vol_salvo = max(0, min(100, vol_salvo))
-        acessorios_salvos = dados.get("acessorios", padrao["acessorios"])
-        if not isinstance(acessorios_salvos, list):
-            acessorios_salvos = padrao["acessorios"]
-        acessorios_filtrados = [a for a in acessorios_salvos if a in CHAVES_ACESSORIOS_VALIDAS]
+
+        if "acessorio" in dados:
+            acessorio_salvo = normalizar_acessorio_unico(dados.get("acessorio"), padrao=None)
+        else:
+            acessorio_salvo = normalizar_acessorio_unico(dados.get("acessorios"), padrao=padrao["acessorio"])
+
         nome_salvo = str(dados.get("nome", padrao["nome"])).strip()[:24] or padrao["nome"]
         return {
             "recorde": int(dados.get("recorde", 0)),
@@ -263,7 +201,7 @@ def carregar_armazenamento() -> dict:
             "cor_detalhe": str(dados.get("cor_detalhe", padrao["cor_detalhe"])),
             "cor_brilho": str(dados.get("cor_brilho", padrao["cor_brilho"])),
             "padrao_pintura": padrao_salvo,
-            "acessorios": acessorios_filtrados,
+            "acessorio": acessorio_salvo,
         }
     except (json.JSONDecodeError, OSError, ValueError):
         return padrao
@@ -283,11 +221,12 @@ def renderizar_previa_cores_mesmo_tamanho(
     cor_detalhe: str,
     cor_brilho: str,
     padrao_pintura: str,
-    acessorios: list[str],
+    acessorio: str | None,
 ) -> None:
     nome_seguro = (nome_cobra or "Cobrinha").strip()[:24] or "Cobrinha"
     nome_escapado = nome_seguro.replace("\\", "\\\\").replace('"', '\\"')
-    acessorios_json = json.dumps(acessorios)
+    acessorios_ativos = [acessorio] if acessorio in CHAVES_ACESSORIOS_VALIDAS else []
+    acessorios_json = json.dumps(acessorios_ativos)
 
     previa_html = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -762,8 +701,11 @@ for campo in ["paleta", "cor_cabeca", "cor_corpo", "cor_detalhe", "cor_brilho", 
     if campo not in st.session_state:
         st.session_state[campo] = st.session_state.storage[campo]
 
-if "acessorios_selecionados" not in st.session_state:
-    st.session_state.acessorios_selecionados = list(st.session_state.storage["acessorios"])
+if "acessorio_selecionado" not in st.session_state:
+    st.session_state.acessorio_selecionado = normalizar_acessorio_unico(
+        st.session_state.storage.get("acessorio"),
+        padrao="oculos",
+    )
 
 if "na_tela_inicial" not in st.session_state:
     st.session_state.na_tela_inicial = True
@@ -781,6 +723,8 @@ def cor_aleatoria_hex() -> str:
 
 def salvar_preferencias() -> None:
     nome_limpo = (st.session_state.nome_cobra or "").strip()[:24] or "Cobrinha"
+    ac_unico = normalizar_acessorio_unico(st.session_state.acessorio_selecionado, padrao=None)
+    st.session_state.acessorio_selecionado = ac_unico
     st.session_state.nome_cobra = nome_limpo
     st.session_state.storage["nome"] = nome_limpo
     st.session_state.storage["musica_id"] = st.session_state.musica_id
@@ -791,7 +735,7 @@ def salvar_preferencias() -> None:
     st.session_state.storage["cor_detalhe"] = st.session_state.cor_detalhe
     st.session_state.storage["cor_brilho"] = st.session_state.cor_brilho
     st.session_state.storage["padrao_pintura"] = st.session_state.padrao_pintura
-    st.session_state.storage["acessorios"] = list(st.session_state.acessorios_selecionados)
+    st.session_state.storage["acessorio"] = ac_unico
     salvar_armazenamento(st.session_state.storage)
 
 
@@ -804,7 +748,7 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Amostra Reta e Parada, Músicas e Categorias de Acessórios")
+    st.subheader("Tela Inicial — Amostra Reta e Parada, Músicas e Acessório Único")
 
     ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
     musica_escolhida = st.selectbox(
@@ -879,11 +823,10 @@ if st.session_state.na_tela_inicial:
             st.session_state.cor_detalhe = cor_aleatoria_hex()
             st.session_state.cor_brilho = cor_aleatoria_hex()
             st.session_state.padrao_pintura = random.choice(list(PADROES_PINTURA.keys()))
-            qtd_sorteada = random.randint(2, 8)
-            st.session_state.acessorios_selecionados = random.sample(
-                [item[0] for item in LISTA_ACESSORIOS],
-                k=qtd_sorteada,
-            )
+            opcoes_sorteio: list[str | None] = [None] + [item[0] for item in LISTA_ACESSORIOS]
+            sorteado = random.choice(opcoes_sorteio)
+            st.session_state.acessorio_selecionado = sorteado
+            st.session_state["radio_acessorio_unico"] = sorteado
             st.rerun()
 
     c1, c2, c3, c4 = st.columns(4)
@@ -925,37 +868,24 @@ if st.session_state.na_tela_inicial:
         cor_detalhe=st.session_state.cor_detalhe,
         cor_brilho=st.session_state.cor_brilho,
         padrao_pintura=st.session_state.padrao_pintura,
-        acessorios=st.session_state.acessorios_selecionados,
+        acessorio=st.session_state.acessorio_selecionado,
     )
 
-    st.write(
-        f"Acessórios por categoria ({len(LISTA_ACESSORIOS)} disponíveis — "
-        f"{len(st.session_state.acessorios_selecionados)} selecionados):"
+    opcoes_acessorio_unico: list[str | None] = [None] + [chave for chave, _ in LISTA_ACESSORIOS]
+    chave_radio_unico = "radio_acessorio_unico"
+    if chave_radio_unico not in st.session_state:
+        st.session_state[chave_radio_unico] = st.session_state.acessorio_selecionado
+    elif st.session_state[chave_radio_unico] not in opcoes_acessorio_unico:
+        st.session_state[chave_radio_unico] = None
+
+    st.write(f"Escolha apenas 1 acessório ({len(LISTA_ACESSORIOS)} disponíveis — não é possível combinar dois ao mesmo tempo):")
+    escolhido_unico = st.radio(
+        "Acessório da cobrinha (apenas 1 por vez)",
+        options=opcoes_acessorio_unico,
+        format_func=lambda k: "🚫 Nenhum acessório" if k is None else MAPA_ROTULOS_ACESSORIOS[k],
+        key=chave_radio_unico,
     )
-    acessorios_atuais = set(st.session_state.acessorios_selecionados)
-    novos_acessorios = []
-
-    for idx_cat, (nome_categoria, itens_categoria) in enumerate(CATEGORIAS_ORGANIZADAS):
-        marcados_na_cat = sum(1 for chave_ac, _ in itens_categoria if chave_ac in acessorios_atuais)
-        with st.expander(
-            f"{nome_categoria} ({marcados_na_cat}/{len(itens_categoria)} selecionados)",
-            expanded=(idx_cat < 2),
-        ):
-            for i in range(0, len(itens_categoria), 4):
-                cols = st.columns(4)
-                for j in range(4):
-                    if i + j < len(itens_categoria):
-                        chave_ac, label_ac = itens_categoria[i + j]
-                        with cols[j]:
-                            marcado = st.checkbox(
-                                label_ac,
-                                value=chave_ac in acessorios_atuais,
-                                key=f"chk_ac_{chave_ac}",
-                            )
-                            if marcado:
-                                novos_acessorios.append(chave_ac)
-
-    st.session_state.acessorios_selecionados = novos_acessorios
+    st.session_state.acessorio_selecionado = escolhido_unico
 
     st.caption(
         "PC: Mouse ou Setas/WASD = mover | Clique esq. = TURBO | 1, 2, 3 = poderes | - e + = volume. "
@@ -971,7 +901,8 @@ if st.session_state.na_tela_inicial:
 
 else:
     nome_seguro = (st.session_state.nome_cobra or "Cobrinha").strip()[:24] or "Cobrinha"
-    acessorios_json = json.dumps(st.session_state.acessorios_selecionados)
+    acessorio_ativo = normalizar_acessorio_unico(st.session_state.acessorio_selecionado, padrao=None)
+    acessorios_json = json.dumps([acessorio_ativo] if acessorio_ativo else [])
     musica_cfg = MAPA_MUSICAS.get(st.session_state.musica_id, MAPA_MUSICAS["sem_musica"])
     vol_seguro = max(0, min(100, int(st.session_state.volume_musica)))
     yt_id = musica_cfg.get("youtube_id", "")
