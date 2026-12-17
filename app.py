@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Jogo da Cobrinha - Streamlit", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Clássico - Streamlit", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -77,7 +77,7 @@ def salvar_preferencias() -> None:
     salvar_armazenamento(st.session_state.storage)
 
 
-st.title("🐍 Jogo da Cobrinha")
+st.title("🐍 Snake Clássico")
 
 topo1, topo2 = st.columns(2)
 with topo1:
@@ -85,7 +85,6 @@ with topo1:
 with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
-# Tela inicial com escolha de cor e acessórios
 if st.session_state.na_tela_inicial:
     st.subheader("Tela Inicial — Personalize sua cobrinha")
 
@@ -120,7 +119,10 @@ if st.session_state.na_tela_inicial:
         nova_lista_acessorios.append("rastro")
     st.session_state.acessorios_selecionados = nova_lista_acessorios
 
-    st.caption("Controles na partida: Setas ou WASD no teclado, ponteiro do mouse ou toque na tela. Bater na parede ou em si mesma encerra o jogo e volta para esta tela.")
+    st.caption(
+        "Controle pelo teclado: Setas ou WASD mudam a direção em linha reta na grade. "
+        "Bater na parede ou no próprio corpo encerra o jogo e volta para a tela inicial."
+    )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
         salvar_preferencias()
@@ -173,8 +175,6 @@ else:
     border-radius: 12px;
     background: #0f172a;
     border: 3px solid #ef4444;
-    touch-action: none;
-    cursor: crosshair;
   }}
   .dica {{
     margin-top: 8px;
@@ -194,10 +194,11 @@ else:
   <div class="wrapper">
     <canvas id="campo" width="520" height="520"></canvas>
   </div>
-  <div class="dica">Teclado: Setas ou WASD | Mouse / Touch: direciona a cobrinha | Paredes encerram o jogo</div>
+  <div class="dica">Teclado: Setas ou WASD para virar em linha reta na grade | Parede ou corpo = volta ao início</div>
 
 <script>
 (() => {{
+  // Partida {st.session_state.partida_id}
   const canvas = document.getElementById("campo");
   const ctx = canvas.getContext("2d");
   const hudPlacar = document.getElementById("hud-placar");
@@ -217,22 +218,22 @@ else:
     {{ emoji: "🥝" }}
   ];
 
-  const RAIO_NO = 9;
-  const PASSO_BASE = 2.0;
-  const INCREMENTO_VEL = 0.16;
-  const ESPACAMENTO_MINIMO = 11;
+  const CELULAS = 20;
+  const TAM_CELULA = canvas.width / CELULAS; // 26px por célula
+  const INTERVALO_INICIAL = 175; // Velocidade inicial pequena (ms por passo)
+  const INTERVALO_MINIMO = 68;
+  const PASSO_ACELERACAO = 5;
 
   let snake = [];
   let rastro = [];
-  let dir = {{ x: 1, y: 0 }};
-  let alvoPont = null;
-  let modoTeclado = false;
+  let dirAtual = {{ x: 1, y: 0 }};
+  let filaDirecao = [];
   let fruta = null;
   let indiceFruta = -1;
   let placar = 0;
-  let velocidade = PASSO_BASE;
-  let comprimentoAlvo = 6;
+  let intervaloMs = INTERVALO_INICIAL;
   let encerrado = false;
+  let ultimoPasso = 0;
   let animId = null;
 
   function sortearFruta(indiceAnterior) {{
@@ -240,15 +241,27 @@ else:
     if (FRUTAS.length > 1 && novoIdx === indiceAnterior) {{
       novoIdx = (novoIdx + 1) % FRUTAS.length;
     }}
-    const margem = 36;
-    const x = margem + Math.random() * (canvas.width - margem * 2);
-    const y = margem + Math.random() * (canvas.height - margem * 2);
-    return {{ x, y, ...FRUTAS[novoIdx], idx: novoIdx }};
+
+    const ocupadas = new Set(snake.map((seg) => `${{seg.x}},${{seg.y}}`));
+    const livres = [];
+    for (let y = 0; y < CELULAS; y++) {{
+      for (let x = 0; x < CELULAS; x++) {{
+        if (!ocupadas.has(`${{x}},${{y}}`)) {{
+          livres.push({{ x, y }});
+        }}
+      }}
+    }}
+    const escolhida = livres.length > 0
+      ? livres[Math.floor(Math.random() * livres.length)]
+      : {{ x: 5, y: 5 }};
+
+    return {{ x: escolhida.x, y: escolhida.y, ...FRUTAS[novoIdx], idx: novoIdx }};
   }}
 
   function atualizarHud() {{
     hudPlacar.textContent = String(placar);
-    hudVel.textContent = (velocidade / PASSO_BASE).toFixed(1) + "x";
+    const fatorVel = (INTERVALO_INICIAL / intervaloMs).toFixed(1);
+    hudVel.textContent = fatorVel + "x";
     hudFruta.textContent = fruta.emoji;
   }}
 
@@ -257,7 +270,6 @@ else:
     encerrado = true;
     cancelAnimationFrame(animId);
 
-    // Tenta notificar o documento pai (Streamlit) para voltar à tela inicial
     try {{
       const docPai = window.parent.document;
       const botoes = Array.from(docPai.querySelectorAll("button"));
@@ -268,7 +280,6 @@ else:
       }}
     }} catch (_) {{}}
 
-    // Fallback visual dentro do iframe caso acesso ao pai seja bloqueado
     ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#f87171";
@@ -277,153 +288,106 @@ else:
     ctx.fillText("Fim de Jogo!", canvas.width / 2, canvas.height / 2 - 14);
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "18px system-ui, sans-serif";
-    ctx.fillText("Placar final: " + placar + " — Clique em Voltar para tela inicial", canvas.width / 2, canvas.height / 2 + 22);
+    ctx.fillText("Placar final: " + placar, canvas.width / 2, canvas.height / 2 + 22);
   }}
 
-  // Entrada por teclado (Setas e WASD)
-  function definirDirecaoTeclado(nx, ny) {{
-    modoTeclado = true;
-    alvoPont = null;
-    // Impede inversão direta de 180 graus
-    if (dir.x === -nx && dir.y === -ny) return;
-    dir = {{ x: nx, y: ny }};
+  // Entrada exclusivamente por teclado (Setas ou WASD)
+  function enfileirarDirecao(nx, ny) {{
+    if (encerrado) return;
+    const referencia = filaDirecao.length > 0 ? filaDirecao[filaDirecao.length - 1] : dirAtual;
+    // Evita curva de 180° oposta ou duplicata consecutiva
+    if ((referencia.x === nx && referencia.y === ny) || (referencia.x === -nx && referencia.y === -ny)) {{
+      return;
+    }}
+    if (filaDirecao.length < 2) {{
+      filaDirecao.push({{ x: nx, y: ny }});
+    }}
   }}
 
-  window.addEventListener("keydown", (e) => {{
+  function tratarTecla(e) {{
     const tecla = e.key.toLowerCase();
     if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(tecla)) {{
       e.preventDefault();
     }}
-    if (tecla === "arrowup" || tecla === "w") definirDirecaoTeclado(0, -1);
-    else if (tecla === "arrowdown" || tecla === "s") definirDirecaoTeclado(0, 1);
-    else if (tecla === "arrowleft" || tecla === "a") definirDirecaoTeclado(-1, 0);
-    else if (tecla === "arrowright" || tecla === "d") definirDirecaoTeclado(1, 0);
-  }}, {{ passive: false }});
-
-  // Entrada por mouse e toque na tela
-  function atualizarAlvoPonteiro(clientX, clientY) {{
-    if (encerrado) return;
-    modoTeclado = false;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    alvoPont = {{
-      x: (clientX - rect.left) * scaleX,
-      y: (clientY - rect.top) * scaleY
-    }};
+    if (tecla === "arrowup" || tecla === "w") enfileirarDirecao(0, -1);
+    else if (tecla === "arrowdown" || tecla === "s") enfileirarDirecao(0, 1);
+    else if (tecla === "arrowleft" || tecla === "a") enfileirarDirecao(-1, 0);
+    else if (tecla === "arrowright" || tecla === "d") enfileirarDirecao(1, 0);
   }}
 
-  canvas.addEventListener("mousemove", (e) => {{
-    atualizarAlvoPonteiro(e.clientX, e.clientY);
-  }});
+  window.addEventListener("keydown", tratarTecla, {{ passive: false }});
+  try {{
+    window.parent.document.addEventListener("keydown", tratarTecla, {{ passive: false }});
+  }} catch (_) {{}}
 
-  canvas.addEventListener("touchstart", (e) => {{
-    e.preventDefault();
-    if (e.touches.length > 0) {{
-      atualizarAlvoPonteiro(e.touches[0].clientX, e.touches[0].clientY);
-    }}
-  }}, {{ passive: false }});
-
-  canvas.addEventListener("touchmove", (e) => {{
-    e.preventDefault();
-    if (e.touches.length > 0) {{
-      atualizarAlvoPonteiro(e.touches[0].clientX, e.touches[0].clientY);
-    }}
-  }}, {{ passive: false }});
-
-  function colidiuComProprioCorpo(cabeca) {{
-    for (let i = 14; i < snake.length; i++) {{
-      const dx = cabeca.x - snake[i].x;
-      const dy = cabeca.y - snake[i].y;
-      if (Math.hypot(dx, dy) < RAIO_NO * 1.35) {{
-        return true;
-      }}
-    }}
-    return false;
-  }}
-
-  function atualizarProcessos() {{
+  function darPasso() {{
     if (encerrado) return;
 
-    const cabecaAtual = snake[0];
-    if (!modoTeclado && alvoPont) {{
-      const dx = alvoPont.x - cabecaAtual.x;
-      const dy = alvoPont.y - cabecaAtual.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 4) {{
-        const dirDesejadaX = dx / dist;
-        const dirDesejadaY = dy / dist;
-        const giro = 0.14;
-        const nx = dir.x + (dirDesejadaX - dir.x) * giro;
-        const ny = dir.y + (dirDesejadaY - dir.y) * giro;
-        const mag = Math.hypot(nx, ny) || 1;
-        dir = {{ x: nx / mag, y: ny / mag }};
-      }}
+    if (filaDirecao.length > 0) {{
+      dirAtual = filaDirecao.shift();
     }}
 
-    const novaX = cabecaAtual.x + dir.x * velocidade;
-    const novaY = cabecaAtual.y + dir.y * velocidade;
+    const cabeca = snake[0];
+    const novaX = cabeca.x + dirAtual.x;
+    const novaY = cabeca.y + dirAtual.y;
 
-    // Morre ao esbarrar em qualquer parede da arena
-    if (
-      novaX - RAIO_NO <= 0 ||
-      novaX + RAIO_NO >= canvas.width ||
-      novaY - RAIO_NO <= 0 ||
-      novaY + RAIO_NO >= canvas.height
-    ) {{
+    // Morre ao esbarrar em qualquer parede da grade
+    if (novaX < 0 || novaX >= CELULAS || novaY < 0 || novaY >= CELULAS) {{
       voltarTelaInicial();
       return;
     }}
 
-    const novaCabeca = {{ x: novaX, y: novaY }};
+    const comeuFruta = (novaX === fruta.x && novaY === fruta.y);
+    const corpoVerificar = comeuFruta ? snake : snake.slice(0, -1);
 
     // Morre ao colidir com o próprio corpo
-    if (colidiuComProprioCorpo(novaCabeca)) {{
+    const bateuEmSi = corpoVerificar.some((seg) => seg.x === novaX && seg.y === novaY);
+    if (bateuEmSi) {{
       voltarTelaInicial();
       return;
     }}
 
-    snake.unshift(novaCabeca);
-
     if (ACESSORIOS.has("rastro")) {{
-      rastro.push({{ x: novaCabeca.x, y: novaCabeca.y, alpha: 0.55 }});
-      if (rastro.length > 28) rastro.shift();
+      const cauda = snake[snake.length - 1];
+      rastro.push({{ x: cauda.x, y: cauda.y }});
+      if (rastro.length > 8) rastro.shift();
     }}
 
-    const distFruta = Math.hypot(novaCabeca.x - fruta.x, novaCabeca.y - fruta.y);
-    if (distFruta < RAIO_NO + 13) {{
+    snake.unshift({{ x: novaX, y: novaY }});
+
+    if (comeuFruta) {{
       placar += 1;
-      comprimentoAlvo += 5;
-      velocidade = Math.min(velocidade + INCREMENTO_VEL, 7.5);
+      intervaloMs = Math.max(INTERVALO_MINIMO, intervaloMs - PASSO_ACELERACAO);
       fruta = sortearFruta(indiceFruta);
       indiceFruta = fruta.idx;
       atualizarHud();
-    }}
-
-    while (snake.length > comprimentoAlvo) {{
+    }} else {{
       snake.pop();
     }}
   }}
 
   function desenharAcessoriosCabeca(cabeca) {{
-    const angulo = Math.atan2(dir.y, dir.x);
+    const cx = (cabeca.x + 0.5) * TAM_CELULA;
+    const cy = (cabeca.y + 0.5) * TAM_CELULA;
+    const angulo = Math.atan2(dirAtual.y, dirAtual.x);
+
     ctx.save();
-    ctx.translate(cabeca.x, cabeca.y);
+    ctx.translate(cx, cy);
     ctx.rotate(angulo);
 
     if (ACESSORIOS.has("faixa")) {{
       ctx.fillStyle = "#f43f5e";
-      ctx.fillRect(-3, -RAIO_NO - 1, 6, RAIO_NO * 2 + 2);
+      ctx.fillRect(-4, -TAM_CELULA * 0.42, 8, TAM_CELULA * 0.84);
     }}
 
     if (ACESSORIOS.has("oculos")) {{
       ctx.fillStyle = "#090d16";
       ctx.strokeStyle = "#f8fafc";
       ctx.lineWidth = 1.4;
-      ctx.fillRect(1, -7, 6, 5);
-      ctx.strokeRect(1, -7, 6, 5);
-      ctx.fillRect(1, 2, 6, 5);
-      ctx.strokeRect(1, 2, 6, 5);
+      ctx.fillRect(1, -8, 7, 6);
+      ctx.strokeRect(1, -8, 7, 6);
+      ctx.fillRect(1, 2, 7, 6);
+      ctx.strokeRect(1, 2, 7, 6);
       ctx.beginPath();
       ctx.moveTo(4, -2);
       ctx.lineTo(4, 2);
@@ -433,11 +397,11 @@ else:
     if (ACESSORIOS.has("coroa")) {{
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
-      ctx.moveTo(-6, -RAIO_NO - 1);
-      ctx.lineTo(-2, -RAIO_NO - 8);
-      ctx.lineTo(1, -RAIO_NO - 3);
-      ctx.lineTo(4, -RAIO_NO - 9);
-      ctx.lineTo(7, -RAIO_NO - 1);
+      ctx.moveTo(-7, -TAM_CELULA * 0.42);
+      ctx.lineTo(-3, -TAM_CELULA * 0.72);
+      ctx.lineTo(0, -TAM_CELULA * 0.48);
+      ctx.lineTo(4, -TAM_CELULA * 0.75);
+      ctx.lineTo(7, -TAM_CELULA * 0.42);
       ctx.closePath();
       ctx.fill();
     }}
@@ -448,18 +412,19 @@ else:
   function desenharSaida() {{
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.07)";
+    // Grade clássica
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
     ctx.lineWidth = 1;
-    for (let x = 0; x < canvas.width; x += 40) {{
+    for (let i = 0; i <= CELULAS; i++) {{
+      const pos = i * TAM_CELULA;
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
+      ctx.moveTo(pos, 0);
+      ctx.lineTo(pos, canvas.height);
       ctx.stroke();
-    }}
-    for (let y = 0; y < canvas.height; y += 40) {{
+
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
+      ctx.moveTo(0, pos);
+      ctx.lineTo(canvas.width, pos);
       ctx.stroke();
     }}
 
@@ -467,26 +432,42 @@ else:
       for (let i = 0; i < rastro.length; i++) {{
         const p = rastro[i];
         const frac = (i + 1) / rastro.length;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, RAIO_NO * 0.55 * frac, 0, Math.PI * 2);
         ctx.fillStyle = COR_CABECA;
-        ctx.globalAlpha = frac * 0.35;
-        ctx.fill();
+        ctx.globalAlpha = frac * 0.25;
+        ctx.fillRect(
+          p.x * TAM_CELULA + 4,
+          p.y * TAM_CELULA + 4,
+          TAM_CELULA - 8,
+          TAM_CELULA - 8
+        );
       }}
       ctx.globalAlpha = 1;
     }}
 
-    ctx.font = "22px sans-serif";
+    // Fruta centralizada na célula
+    ctx.font = `${{Math.floor(TAM_CELULA * 0.78)}}px sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(fruta.emoji, fruta.x, fruta.y);
+    ctx.fillText(
+      fruta.emoji,
+      (fruta.x + 0.5) * TAM_CELULA,
+      (fruta.y + 0.5) * TAM_CELULA + 1
+    );
 
+    // Corpo da cobrinha em blocos na grade
     for (let i = snake.length - 1; i >= 0; i--) {{
-      const no = snake[i];
+      const seg = snake[i];
       const ehCabeca = i === 0;
-      ctx.beginPath();
-      ctx.arc(no.x, no.y, ehCabeca ? RAIO_NO + 1 : RAIO_NO, 0, Math.PI * 2);
       ctx.fillStyle = ehCabeca ? COR_CABECA : COR_CORPO;
+      const pad = ehCabeca ? 1.5 : 2.5;
+      ctx.beginPath();
+      ctx.roundRect(
+        seg.x * TAM_CELULA + pad,
+        seg.y * TAM_CELULA + pad,
+        TAM_CELULA - pad * 2,
+        TAM_CELULA - pad * 2,
+        5
+      );
       ctx.fill();
     }}
 
@@ -496,32 +477,38 @@ else:
   }}
 
   function iniciar() {{
-    const cx = canvas.width / 2;
-    const cy = canvas.height / 2;
-    snake = [];
+    const meio = Math.floor(CELULAS / 2);
+    snake = [
+      {{ x: meio, y: meio }},
+      {{ x: meio - 1, y: meio }},
+      {{ x: meio - 2, y: meio }},
+      {{ x: meio - 3, y: meio }}
+    ];
     rastro = [];
-    for (let i = 0; i < 6; i++) {{
-      snake.push({{ x: cx - i * ESPACAMENTO_MINIMO, y: cy }});
-    }}
-    dir = {{ x: 1, y: 0 }};
-    alvoPont = null;
-    modoTeclado = false;
+    dirAtual = {{ x: 1, y: 0 }};
+    filaDirecao = [];
     placar = 0;
-    velocidade = PASSO_BASE;
-    comprimentoAlvo = 6;
+    intervaloMs = INTERVALO_INICIAL;
     fruta = sortearFruta(-1);
     indiceFruta = fruta.idx;
     encerrado = false;
+    ultimoPasso = performance.now();
     atualizarHud();
+    desenharSaida();
 
-    function loop() {{
-      atualizarProcessos();
-      desenharSaida();
-      if (!encerrado) {{
-        animId = requestAnimationFrame(loop);
+    function loop(agora) {{
+      if (encerrado) return;
+      if (agora - ultimoPasso >= intervaloMs) {{
+        ultimoPasso = agora;
+        darPasso();
+        if (!encerrado) {{
+          desenharSaida();
+        }}
       }}
+      animId = requestAnimationFrame(loop);
     }}
-    loop();
+
+    animId = requestAnimationFrame(loop);
   }}
 
   iniciar();
