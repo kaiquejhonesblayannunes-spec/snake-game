@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Mapa Grande", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Turbo", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -139,9 +139,8 @@ if st.session_state.na_tela_inicial:
     st.session_state.acessorios_selecionados = nova_lista_acessorios
 
     st.caption(
-        "Controles: Mova o mouse na tela ou use Setas / WASD no teclado. "
-        "A câmera acompanha sua cobra pelo mapa grande com 12 adversários. "
-        "Bater no próprio corpo ou em adversários encerra a partida e volta para a tela inicial."
+        "Controles: Mova o mouse ou use Setas / WASD. Segure o BOTÃO ESQUERDO do mouse para usar TURBO. "
+        "Quando adversários batem no seu corpo, eles viram pontinhos para você crescer."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -184,6 +183,10 @@ else:
     border: 1px solid #27272a;
     font-size: 14px;
   }}
+  .turbo-on {{
+    color: #facc15;
+    font-weight: 700;
+  }}
   .wrapper {{
     position: relative;
     width: 100%;
@@ -213,13 +216,14 @@ else:
     <span>Placar: <strong id="hud-placar">0</strong></span>
     <span>Tamanho: <strong id="hud-tam">14</strong></span>
     <span>Velocidade: <strong id="hud-vel">1.0x</strong></span>
+    <span>Turbo: <strong id="hud-turbo">OFF</strong></span>
     <span>Adversários: <strong id="hud-bots">12</strong></span>
   </div>
 
   <div class="wrapper">
     <canvas id="campo" width="640" height="640"></canvas>
   </div>
-  <div class="dica">Mouse/Touch ou Setas/WASD | Câmera acompanha sua cobra pelo mapa | Corpo ou adversário = volta ao início</div>
+  <div class="dica">Clique esquerdo = TURBO | Mouse ou Setas/WASD = direção | Adversário bater em você = vira pontinhos</div>
 
 <script>
 (() => {{
@@ -229,6 +233,7 @@ else:
   const hudPlacar = document.getElementById("hud-placar");
   const hudTam = document.getElementById("hud-tam");
   const hudVel = document.getElementById("hud-vel");
+  const hudTurbo = document.getElementById("hud-turbo");
   const hudBots = document.getElementById("hud-bots");
 
   const COR_CABECA = "{paleta['cabeca']}";
@@ -248,13 +253,14 @@ else:
     {{ base: "#ec4899", destaque: "#fef08a", brilho: "#f472b6", arcoiris: true }}
   ];
 
-  // Dimensões do mundo amplo (câmera segue o jogador)
   const MUNDO_LARGURA = 2400;
   const MUNDO_ALTURA = 2400;
   const RAIO_NO = 9.5;
   const VELOCIDADE_INICIAL = 1.75;
   const VELOCIDADE_MAXIMA = 4.6;
   const INCREMENTO_VEL = 0.08;
+  const MULTIPLICADOR_TURBO = 1.85;
+  const COMPRIMENTO_MINIMO_TURBO = 10;
   const PASSO_NO = 6.2;
   const QTD_BOTS = 12;
   const QTD_ORBES = 190;
@@ -266,6 +272,8 @@ else:
   let camera = {{ x: MUNDO_LARGURA / 2, y: MUNDO_ALTURA / 2 }};
   let mouseTela = null;
   let controleAtivo = "mouse";
+  let turboAtivo = false;
+  let framesTurbo = 0;
   let placar = 0;
   let encerrado = false;
   let animId = null;
@@ -278,7 +286,6 @@ else:
     return indice % 6 === 0 ? corDestaque : corPadrao;
   }}
 
-  // Distância mínima considerando bordas abertas (wrap-around)
   function deltaWrapped(a, b, tamanho) {{
     let d = a - b;
     if (d > tamanho / 2) d -= tamanho;
@@ -299,7 +306,7 @@ else:
     if (ponto.y >= MUNDO_ALTURA) ponto.y -= MUNDO_ALTURA;
   }}
 
-  function criarOrbe(x, y, corIdxAnterior = -1) {{
+  function criarOrbe(x, y, corIdxAnterior = -1, raioCustom = null) {{
     let corIdx = Math.floor(Math.random() * CORES_FRUTAS.length);
     if (CORES_FRUTAS.length > 1 && corIdx === corIdxAnterior) {{
       corIdx = (corIdx + 1) % CORES_FRUTAS.length;
@@ -309,7 +316,7 @@ else:
       y: y !== undefined ? y : Math.random() * MUNDO_ALTURA,
       cor: CORES_FRUTAS[corIdx],
       corIdx,
-      raio: 5.5 + Math.random() * 2.5,
+      raio: raioCustom !== null ? raioCustom : (5.5 + Math.random() * 2.5),
       fase: Math.random() * Math.PI * 2
     }};
   }}
@@ -338,7 +345,6 @@ else:
     const estilo = ESTILOS_BOTS[idx % ESTILOS_BOTS.length];
     let x = Math.random() * MUNDO_LARGURA;
     let y = Math.random() * MUNDO_ALTURA;
-    // Evita nascer em cima do jogador
     if (jogador && jogador.nos.length > 0) {{
       const cab = jogador.nos[0];
       if (distWrapped(x, y, cab.x, cab.y) < 260) {{
@@ -353,16 +359,20 @@ else:
   }}
 
   function atualizarHud() {{
+    const podeTurbo = turboAtivo && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
     hudPlacar.textContent = String(placar);
     hudTam.textContent = String(jogador.nos.length);
-    const fator = (jogador.velocidade / VELOCIDADE_INICIAL).toFixed(1);
-    hudVel.textContent = fator + "x";
+    const velEfetiva = podeTurbo ? jogador.velocidade * MULTIPLICADOR_TURBO : jogador.velocidade;
+    hudVel.textContent = (velEfetiva / VELOCIDADE_INICIAL).toFixed(1) + "x";
+    hudTurbo.textContent = podeTurbo ? "ON" : "OFF";
+    hudTurbo.className = podeTurbo ? "turbo-on" : "";
     hudBots.textContent = String(bots.length);
   }}
 
   function voltarTelaInicial() {{
     if (encerrado) return;
     encerrado = true;
+    turboAtivo = false;
     cancelAnimationFrame(animId);
 
     try {{
@@ -386,7 +396,6 @@ else:
     ctx.fillText("Placar final: " + placar, canvas.width / 2, canvas.height / 2 + 22);
   }}
 
-  // Entrada por mouse / touch (relativo ao centro da tela, onde está a cabeça)
   function atualizarPonteiro(clientX, clientY) {{
     if (encerrado) return;
     const rect = canvas.getBoundingClientRect();
@@ -399,12 +408,32 @@ else:
     controleAtivo = "mouse";
   }}
 
-  canvas.addEventListener("mousemove", (e) => {{
-    atualizarPonteiro(e.clientX, e.clientY);
-  }});
-
+  // Botão esquerdo do mouse ativa o turbo
   canvas.addEventListener("mousedown", (e) => {{
     atualizarPonteiro(e.clientX, e.clientY);
+    if (e.button === 0) {{
+      turboAtivo = true;
+      atualizarHud();
+    }}
+  }});
+
+  canvas.addEventListener("mousemove", (e) => {{
+    atualizarPonteiro(e.clientX, e.clientY);
+    if ((e.buttons & 1) === 1) {{
+      turboAtivo = true;
+    }}
+  }});
+
+  window.addEventListener("mouseup", (e) => {{
+    if (e.button === 0) {{
+      turboAtivo = false;
+      atualizarHud();
+    }}
+  }});
+
+  canvas.addEventListener("mouseleave", () => {{
+    turboAtivo = false;
+    atualizarHud();
   }});
 
   canvas.addEventListener("touchstart", (e) => {{
@@ -421,7 +450,6 @@ else:
     }}
   }}, {{ passive: false }});
 
-  // Entrada por teclado (Setas ou WASD)
   function definirAnguloTeclado(novoAngulo) {{
     if (encerrado || !jogador) return;
     let diff = novoAngulo - jogador.angulo;
@@ -458,16 +486,17 @@ else:
     }}
   }}
 
-  function avancarCobra(cobra, giroTaxa) {{
+  function avancarCobra(cobra, giroTaxa, velCustom = null) {{
     let diff = cobra.anguloAlvo - cobra.angulo;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     cobra.angulo += diff * giroTaxa;
 
+    const velAtual = velCustom !== null ? velCustom : cobra.velocidade;
     const cabeca = cobra.nos[0];
     const novaCabeca = {{
-      x: cabeca.x + Math.cos(cobra.angulo) * cobra.velocidade,
-      y: cabeca.y + Math.sin(cobra.angulo) * cobra.velocidade
+      x: cabeca.x + Math.cos(cobra.angulo) * velAtual,
+      y: cabeca.y + Math.sin(cobra.angulo) * velAtual
     }};
     envolverMundo(novaCabeca);
 
@@ -515,7 +544,6 @@ else:
   function atualizarIA(bot) {{
     const cabeca = bot.nos[0];
 
-    // Procura o orbe mais próximo
     let melhorOrbe = null;
     let menorDist = Infinity;
     for (const o of orbes) {{
@@ -532,7 +560,6 @@ else:
       bot.anguloAlvo = Math.atan2(dy, dx);
     }}
 
-    // Desvia se detectar corpo do jogador ou de outro bot à frente
     const frenteX = (cabeca.x + Math.cos(bot.angulo) * 38 + MUNDO_LARGURA) % MUNDO_LARGURA;
     const frenteY = (cabeca.y + Math.sin(bot.angulo) * 38 + MUNDO_ALTURA) % MUNDO_ALTURA;
 
@@ -554,10 +581,17 @@ else:
     }}
   }}
 
-  function transformarBotEmOrbes(bot) {{
-    for (let i = 0; i < bot.nos.length; i += 2) {{
+  // Quando o adversário bate no corpo do jogador, ele é eliminado e solta pontinhos para você crescer
+  function transformarBotEmPontinhos(bot) {{
+    for (let i = 0; i < bot.nos.length; i++) {{
       const no = bot.nos[i];
-      orbes.push(criarOrbe(no.x, no.y, i % CORES_FRUTAS.length));
+      const offsetX = (Math.random() - 0.5) * 14;
+      const offsetY = (Math.random() - 0.5) * 14;
+      const p = {{
+        x: (no.x + offsetX + MUNDO_LARGURA) % MUNDO_LARGURA,
+        y: (no.y + offsetY + MUNDO_ALTURA) % MUNDO_ALTURA
+      }};
+      orbes.push(criarOrbe(p.x, p.y, i % CORES_FRUTAS.length, 7.2));
     }}
   }}
 
@@ -565,7 +599,23 @@ else:
     if (encerrado) return;
 
     atualizarAlvoJogador();
-    avancarCobra(jogador, 0.2);
+
+    const podeTurbo = turboAtivo && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
+    const velJogador = podeTurbo ? jogador.velocidade * MULTIPLICADOR_TURBO : jogador.velocidade;
+    avancarCobra(jogador, 0.2, velJogador);
+
+    if (podeTurbo) {{
+      framesTurbo += 1;
+      if (framesTurbo % 7 === 0 && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO) {{
+        jogador.comprimentoAlvo -= 1;
+        const cauda = jogador.nos[jogador.nos.length - 1];
+        if (cauda) {{
+          orbes.push(criarOrbe(cauda.x, cauda.y, 1, 5.5));
+        }}
+      }}
+    }} else {{
+      framesTurbo = 0;
+    }}
 
     const cabJogador = jogador.nos[0];
     camera.x = cabJogador.x;
@@ -589,7 +639,6 @@ else:
         jogador.comprimentoAlvo += 3;
         jogador.velocidade = Math.min(VELOCIDADE_MAXIMA, jogador.velocidade + INCREMENTO_VEL);
         orbes.push(criarOrbe(undefined, undefined, o.corIdx));
-        atualizarHud();
       }}
     }}
 
@@ -599,26 +648,25 @@ else:
       avancarCobra(bot, 0.12);
       const cabBot = bot.nos[0];
 
-      // Jogador bateu no corpo do adversário -> morre e volta à tela inicial
+      // Jogador bateu no corpo do adversário -> jogador morre e volta à tela inicial
       if (colidiuComOutraCobra(cabJogador, bot)) {{
         voltarTelaInicial();
         return;
       }}
 
-      // Adversário bateu no corpo do jogador -> adversário vira orbes
+      // Adversário bateu no corpo do jogador -> você mata o adversário e ele vira pontinhos
       if (colidiuComOutraCobra(cabBot, jogador)) {{
-        transformarBotEmOrbes(bot);
+        transformarBotEmPontinhos(bot);
         bots.splice(b, 1);
         bots.push(criarBot(Math.floor(Math.random() * 100)));
         continue;
       }}
 
-      // Colisão entre adversários
       let botEliminado = false;
       for (let b2 = 0; b2 < bots.length; b2++) {{
         if (b === b2) continue;
         if (colidiuComOutraCobra(cabBot, bots[b2])) {{
-          transformarBotEmOrbes(bot);
+          transformarBotEmPontinhos(bot);
           bots.splice(b, 1);
           bots.push(criarBot(Math.floor(Math.random() * 100)));
           botEliminado = true;
@@ -641,6 +689,8 @@ else:
     while (orbes.length < QTD_ORBES) {{
       orbes.push(criarOrbe());
     }}
+
+    atualizarHud();
   }}
 
   function mundoParaTela(wx, wy) {{
@@ -693,7 +743,6 @@ else:
     ctx.translate(telaCabeca.x, telaCabeca.y);
     ctx.rotate(angulo);
 
-    // Asas laterais
     if (ACESSORIOS.has("asas")) {{
       ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
       ctx.beginPath();
@@ -709,7 +758,6 @@ else:
       ctx.fill();
     }}
 
-    // Antenas frontais
     if (ACESSORIOS.has("antenas")) {{
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 2;
@@ -727,13 +775,11 @@ else:
       ctx.fill();
     }}
 
-    // Faixa
     if (ACESSORIOS.has("faixa")) {{
       ctx.fillStyle = "#f43f5e";
       ctx.fillRect(-4, -RAIO_NO, 8, RAIO_NO * 2);
     }}
 
-    // Óculos escuros
     if (ACESSORIOS.has("oculos")) {{
       ctx.fillStyle = "#09090b";
       ctx.strokeStyle = "#f8fafc";
@@ -748,7 +794,6 @@ else:
       ctx.stroke();
     }}
 
-    // Bigode
     if (ACESSORIOS.has("bigode")) {{
       ctx.fillStyle = "#27272a";
       ctx.beginPath();
@@ -757,7 +802,6 @@ else:
       ctx.fill();
     }}
 
-    // Coroa dourada
     if (ACESSORIOS.has("coroa")) {{
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
@@ -770,7 +814,6 @@ else:
       ctx.fill();
     }}
 
-    // Cartola
     if (ACESSORIOS.has("chapeu")) {{
       ctx.fillStyle = "#18181b";
       ctx.strokeStyle = "#e4e4e7";
@@ -790,7 +833,6 @@ else:
     if (nos.length === 0) return;
 
     const cabTela = mundoParaTela(nos[0].x, nos[0].y);
-    // Otimização: ignora cobras totalmente fora da área visível da câmera
     if (
       cabTela.x < -380 ||
       cabTela.x > canvas.width + 380 ||
@@ -800,9 +842,11 @@ else:
       return;
     }}
 
+    const turboVisual = ehJogador && turboAtivo && cobra.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
+
     ctx.save();
-    ctx.shadowColor = cobra.brilho;
-    ctx.shadowBlur = ehJogador ? 12 : 8;
+    ctx.shadowColor = turboVisual ? "#facc15" : cobra.brilho;
+    ctx.shadowBlur = turboVisual ? 18 : (ehJogador ? 12 : 8);
 
     for (let i = nos.length - 1; i >= 0; i--) {{
       const pTela = mundoParaTela(nos[i].x, nos[i].y);
@@ -822,7 +866,6 @@ else:
 
     ctx.shadowBlur = 0;
 
-    // Olhos expressivos na cabeça
     const perpX = -Math.sin(cobra.angulo) * 4.5;
     const perpY = Math.cos(cobra.angulo) * 4.5;
     const fwdX = Math.cos(cobra.angulo) * 3.2;
@@ -864,7 +907,6 @@ else:
     ctx.fill();
     ctx.stroke();
 
-    // Pontos dos adversários no minimapa
     for (const bot of bots) {{
       if (bot.nos.length === 0) continue;
       const bx = mx + (bot.nos[0].x / MUNDO_LARGURA) * tam;
@@ -875,7 +917,6 @@ else:
       ctx.fill();
     }}
 
-    // Ponto do jogador no minimapa
     const jx = mx + (jogador.nos[0].x / MUNDO_LARGURA) * tam;
     const jy = my + (jogador.nos[0].y / MUNDO_ALTURA) * tam;
     ctx.fillStyle = "#ffffff";
@@ -891,10 +932,10 @@ else:
 
     if (controleAtivo === "mouse" && mouseTela) {{
       ctx.save();
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.32)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = turboAtivo ? "rgba(250, 204, 21, 0.75)" : "rgba(248, 250, 252, 0.32)";
+      ctx.lineWidth = turboAtivo ? 2.2 : 1.5;
       ctx.beginPath();
-      ctx.arc(mouseTela.x, mouseTela.y, 7, 0, Math.PI * 2);
+      ctx.arc(mouseTela.x, mouseTela.y, turboAtivo ? 10 : 7, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }}
@@ -958,6 +999,8 @@ else:
     rastro = [];
     mouseTela = null;
     controleAtivo = "mouse";
+    turboAtivo = false;
+    framesTurbo = 0;
     placar = 0;
     encerrado = false;
     atualizarHud();
