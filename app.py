@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Turbo", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Baús e Poderes", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -139,8 +139,8 @@ if st.session_state.na_tela_inicial:
     st.session_state.acessorios_selecionados = nova_lista_acessorios
 
     st.caption(
-        "Controles: Mova o mouse ou use Setas / WASD. Segure o BOTÃO ESQUERDO do mouse para usar TURBO. "
-        "Você pode atravessar a própria cauda e as bordas sem morrer; só morre se bater em um adversário."
+        "Controles: Mova o mouse ou use Setas / WASD; clique esquerdo = TURBO. "
+        "Abra baús pelo mapa para ganhar bolinhas de tamanho, Ímã, Luneta ou Indestrutível."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -173,18 +173,37 @@ else:
     width: 100%;
     max-width: 640px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 8px;
     align-items: center;
     padding: 8px 14px;
     margin-bottom: 8px;
     border-radius: 10px;
     background: #18181b;
     border: 1px solid #27272a;
-    font-size: 14px;
+    font-size: 13px;
   }
   .turbo-on {
     color: #facc15;
     font-weight: 700;
+  }
+  .poder-ativo {
+    color: #38bdf8;
+    font-weight: 700;
+  }
+  .aviso-bau {
+    width: 100%;
+    max-width: 640px;
+    min-height: 24px;
+    margin-bottom: 6px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    background: rgba(24, 24, 27, 0.85);
+    border: 1px solid rgba(250, 204, 21, 0.25);
+    color: #fde047;
+    font-size: 12px;
+    text-align: center;
   }
   .wrapper {
     position: relative;
@@ -214,15 +233,17 @@ else:
   <div class="hud">
     <span>Placar: <strong id="hud-placar">0</strong></span>
     <span>Tamanho: <strong id="hud-tam">14</strong></span>
-    <span>Velocidade: <strong id="hud-vel">1.0x</strong></span>
     <span>Turbo: <strong id="hud-turbo">OFF</strong></span>
-    <span>Adversários: <strong id="hud-bots">12</strong></span>
+    <span>Poderes: <strong id="hud-poderes">Nenhum</strong></span>
+    <span>Baús: <strong id="hud-baus">10</strong></span>
   </div>
+
+  <div class="aviso-bau" id="aviso-bau">Explore o mapa em busca de baús (📦) para ganhar bolinhas ou poderes!</div>
 
   <div class="wrapper">
     <canvas id="campo" width="640" height="640"></canvas>
   </div>
-  <div class="dica">Clique esquerdo = TURBO | Mouse ou Setas/WASD = direção | Atravessa o próprio corpo | Adversário = volta ao início</div>
+  <div class="dica">Clique esquerdo = TURBO | Mouse ou Setas/WASD = direção | Baús dão bolinhas, 🧲 Ímã, 🔭 Luneta ou 🛡️ Indestrutível</div>
 
 <script>
 (() => {
@@ -231,9 +252,10 @@ else:
   const ctx = canvas.getContext("2d");
   const hudPlacar = document.getElementById("hud-placar");
   const hudTam = document.getElementById("hud-tam");
-  const hudVel = document.getElementById("hud-vel");
   const hudTurbo = document.getElementById("hud-turbo");
-  const hudBots = document.getElementById("hud-bots");
+  const hudPoderes = document.getElementById("hud-poderes");
+  const hudBaus = document.getElementById("hud-baus");
+  const avisoBau = document.getElementById("aviso-bau");
 
   const COR_CABECA = "__COR_CABECA__";
   const COR_CORPO = "__COR_CORPO__";
@@ -263,10 +285,13 @@ else:
   const PASSO_NO = 6.2;
   const QTD_BOTS = 12;
   const QTD_ORBES = 190;
+  const QTD_BAUS = 10;
+  const DURACAO_PODER_MS = 9000; // 9 segundos por poder obtido no baú
 
   let jogador = null;
   let bots = [];
   let orbes = [];
+  let baus = [];
   let rastro = [];
   let camera = { x: MUNDO_LARGURA / 2, y: MUNDO_ALTURA / 2 };
   let mouseTela = null;
@@ -276,6 +301,13 @@ else:
   let placar = 0;
   let encerrado = false;
   let animId = null;
+
+  // Poderes ativos (timestamps em ms)
+  let poderesAte = {
+    ima: 0,
+    luneta: 0,
+    indestrutivel: 0
+  };
 
   function corSegmento(indice, arcoiris, corPadrao, corDestaque) {
     if (arcoiris) {
@@ -320,6 +352,15 @@ else:
     };
   }
 
+  function criarBau() {
+    return {
+      x: Math.random() * MUNDO_LARGURA,
+      y: Math.random() * MUNDO_ALTURA,
+      raio: 15,
+      pulso: Math.random() * Math.PI * 2
+    };
+  }
+
   function criarCobra(x, y, angulo, tamanhoInicial, velocidade, config) {
     const nos = [];
     for (let i = 0; i < tamanhoInicial; i++) {
@@ -357,15 +398,60 @@ else:
     return criarCobra(x, y, ang, tam, vel, estilo);
   }
 
-  function atualizarHud() {
+  function formatarPoderesAtivos(agoraMs) {
+    const ativos = [];
+    if (poderesAte.ima > agoraMs) {
+      ativos.push(`🧲 ${((poderesAte.ima - agoraMs) / 1000).toFixed(1)}s`);
+    }
+    if (poderesAte.luneta > agoraMs) {
+      ativos.push(`🔭 ${((poderesAte.luneta - agoraMs) / 1000).toFixed(1)}s`);
+    }
+    if (poderesAte.indestrutivel > agoraMs) {
+      ativos.push(`🛡️ ${((poderesAte.indestrutivel - agoraMs) / 1000).toFixed(1)}s`);
+    }
+    return ativos.length > 0 ? ativos.join(" | ") : "Nenhum";
+  }
+
+  function atualizarHud(agoraMs = performance.now()) {
     const podeTurbo = turboAtivo && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
     hudPlacar.textContent = String(placar);
     hudTam.textContent = String(jogador.nos.length);
-    const velEfetiva = podeTurbo ? jogador.velocidade * MULTIPLICADOR_TURBO : jogador.velocidade;
-    hudVel.textContent = (velEfetiva / VELOCIDADE_INICIAL).toFixed(1) + "x";
     hudTurbo.textContent = podeTurbo ? "ON" : "OFF";
     hudTurbo.className = podeTurbo ? "turbo-on" : "";
-    hudBots.textContent = String(bots.length);
+    const textoPoderes = formatarPoderesAtivos(agoraMs);
+    hudPoderes.textContent = textoPoderes;
+    hudPoderes.className = textoPoderes !== "Nenhum" ? "poder-ativo" : "";
+    hudBaus.textContent = String(baus.length);
+  }
+
+  function abrirBau(bau, agoraMs) {
+    const cab = jogador.nos[0];
+    // Sorteia entre: bolinhas de tamanho, poder Ímã, poder Luneta ou poder Indestrutível
+    const opcoes = ["bolinhas", "ima", "luneta", "indestrutivel"];
+    const sorteado = opcoes[Math.floor(Math.random() * opcoes.length)];
+
+    if (sorteado === "bolinhas") {
+      const qtdExtras = 14;
+      for (let k = 0; k < qtdExtras; k++) {
+        const ang = (Math.PI * 2 * k) / qtdExtras;
+        const dist = 18 + (k % 3) * 14;
+        const ox = (cab.x + Math.cos(ang) * dist + MUNDO_LARGURA) % MUNDO_LARGURA;
+        const oy = (cab.y + Math.sin(ang) * dist + MUNDO_ALTURA) % MUNDO_ALTURA;
+        orbes.push(criarOrbe(ox, oy, k % CORES_FRUTAS.length, 7.5));
+      }
+      jogador.comprimentoAlvo += 5;
+      placar += 3;
+      avisoBau.textContent = "📦 Baú aberto! Ganhou bolinhas de tamanho extras e +3 pontos!";
+    } else if (sorteado === "ima") {
+      poderesAte.ima = Math.max(poderesAte.ima, agoraMs) + DURACAO_PODER_MS;
+      avisoBau.textContent = "📦 Baú aberto! Poder 🧲 ÍMÃ ativado: puxando as bolinhas para você!";
+    } else if (sorteado === "luneta") {
+      poderesAte.luneta = Math.max(poderesAte.luneta, agoraMs) + DURACAO_PODER_MS;
+      avisoBau.textContent = "📦 Baú aberto! Poder 🔭 LUNETA ativado: setas mostram onde há baús!";
+    } else if (sorteado === "indestrutivel") {
+      poderesAte.indestrutivel = Math.max(poderesAte.indestrutivel, agoraMs) + DURACAO_PODER_MS;
+      avisoBau.textContent = "📦 Baú aberto! Poder 🛡️ INDESTRUTÍVEL ativado por alguns segundos!";
+    }
   }
 
   function voltarTelaInicial() {
@@ -411,7 +497,6 @@ else:
     atualizarPonteiro(e.clientX, e.clientY);
     if (e.button === 0) {
       turboAtivo = true;
-      atualizarHud();
     }
   });
 
@@ -425,13 +510,11 @@ else:
   window.addEventListener("mouseup", (e) => {
     if (e.button === 0) {
       turboAtivo = false;
-      atualizarHud();
     }
   });
 
   canvas.addEventListener("mouseleave", () => {
     turboAtivo = false;
-    atualizarHud();
   });
 
   canvas.addEventListener("touchstart", (e) => {
@@ -581,7 +664,7 @@ else:
     }
   }
 
-  function atualizarProcessos() {
+  function atualizarProcessos(agoraMs) {
     if (encerrado) return;
 
     atualizarAlvoJogador();
@@ -612,6 +695,21 @@ else:
       if (rastro.length > 28) rastro.shift();
     }
 
+    // Poder Ímã: puxa as bolinhas próximas para a cabeça do jogador
+    if (poderesAte.ima > agoraMs) {
+      const raioIma = 220;
+      for (const o of orbes) {
+        const dx = deltaWrapped(cabJogador.x, o.x, MUNDO_LARGURA);
+        const dy = deltaWrapped(cabJogador.y, o.y, MUNDO_ALTURA);
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1 && dist < raioIma) {
+          o.x = (o.x + (dx / dist) * 7.5 + MUNDO_LARGURA) % MUNDO_LARGURA;
+          o.y = (o.y + (dy / dist) * 7.5 + MUNDO_ALTURA) % MUNDO_ALTURA;
+        }
+      }
+    }
+
+    // Coleta de bolinhas/orbes pelo jogador
     for (let i = orbes.length - 1; i >= 0; i--) {
       const o = orbes[i];
       if (distWrapped(cabJogador.x, cabJogador.y, o.x, o.y) < RAIO_NO + o.raio + 4) {
@@ -623,17 +721,38 @@ else:
       }
     }
 
+    // Abertura de baús pelo jogador
+    for (let bIdx = baus.length - 1; bIdx >= 0; bIdx--) {
+      const bau = baus[bIdx];
+      if (distWrapped(cabJogador.x, cabJogador.y, bau.x, bau.y) < RAIO_NO + bau.raio + 6) {
+        baus.splice(bIdx, 1);
+        abrirBau(bau, agoraMs);
+        baus.push(criarBau());
+      }
+    }
+
+    const estaIndestrutivel = poderesAte.indestrutivel > agoraMs;
+
     for (let b = bots.length - 1; b >= 0; b--) {
       const bot = bots[b];
       atualizarIA(bot);
       avancarCobra(bot, 0.12);
       const cabBot = bot.nos[0];
 
+      // Colisão do jogador com adversário
       if (colidiuComOutraCobra(cabJogador, bot)) {
-        voltarTelaInicial();
-        return;
+        if (estaIndestrutivel) {
+          transformarBotEmPontinhos(bot);
+          bots.splice(b, 1);
+          bots.push(criarBot(Math.floor(Math.random() * 100)));
+          continue;
+        } else {
+          voltarTelaInicial();
+          return;
+        }
       }
 
+      // Adversário bateu no corpo do jogador -> vira pontinhos para você crescer
       if (colidiuComOutraCobra(cabBot, jogador)) {
         transformarBotEmPontinhos(bot);
         bots.splice(b, 1);
@@ -668,8 +787,11 @@ else:
     while (orbes.length < QTD_ORBES) {
       orbes.push(criarOrbe());
     }
+    while (baus.length < QTD_BAUS) {
+      baus.push(criarBau());
+    }
 
-    atualizarHud();
+    atualizarHud(agoraMs);
   }
 
   function mundoParaTela(wx, wy) {
@@ -714,6 +836,91 @@ else:
         ctx.closePath();
         ctx.stroke();
       }
+    }
+  }
+
+  function desenharBaus(agoraMs) {
+    const t = agoraMs * 0.004;
+    for (const bau of baus) {
+      const pTela = mundoParaTela(bau.x, bau.y);
+      if (pTela.x < -30 || pTela.x > canvas.width + 30 || pTela.y < -30 || pTela.y > canvas.height + 30) {
+        continue;
+      }
+      const escala = 1 + Math.sin(t + bau.pulso) * 0.08;
+      ctx.save();
+      ctx.translate(pTela.x, pTela.y);
+      ctx.scale(escala, escala);
+
+      ctx.shadowColor = "#f59e0b";
+      ctx.shadowBlur = 14;
+
+      // Corpo do baú
+      ctx.fillStyle = "#b45309";
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-12, -8, 24, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tampa superior
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.roundRect(-13, -11, 26, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Fechadura dourada
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-3, -4, 6, 7);
+
+      ctx.restore();
+    }
+  }
+
+  function desenharIndicadoresLuneta(agoraMs) {
+    if (poderesAte.luneta <= agoraMs || baus.length === 0) return;
+
+    const cab = jogador.nos[0];
+    // Ordena os baús mais próximos para apontar com a luneta
+    const ordenados = [...baus]
+      .map((b) => ({
+        bau: b,
+        dist: distWrapped(cab.x, cab.y, b.x, b.y),
+        dx: deltaWrapped(b.x, cab.x, MUNDO_LARGURA),
+        dy: deltaWrapped(b.y, cab.y, MUNDO_ALTURA)
+      }))
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 3);
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+
+    for (const item of ordenados) {
+      const ang = Math.atan2(item.dy, item.dx);
+      const raioGuia = 78;
+      const gx = cx + Math.cos(ang) * raioGuia;
+      const gy = cy + Math.sin(ang) * raioGuia;
+
+      ctx.save();
+      ctx.translate(gx, gy);
+      ctx.rotate(ang);
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-5, -5);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`📦 ${Math.round(item.dist / 10)}m`, gx, gy - 11);
+      ctx.restore();
     }
   }
 
@@ -807,7 +1014,7 @@ else:
     ctx.restore();
   }
 
-  function desenharCobra(cobra, ehJogador) {
+  function desenharCobra(cobra, ehJogador, agoraMs) {
     const nos = cobra.nos;
     if (nos.length === 0) return;
 
@@ -821,11 +1028,12 @@ else:
       return;
     }
 
+    const estaIndestrutivel = ehJogador && poderesAte.indestrutivel > agoraMs;
     const turboVisual = ehJogador && turboAtivo && cobra.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
 
     ctx.save();
-    ctx.shadowColor = turboVisual ? "#facc15" : cobra.brilho;
-    ctx.shadowBlur = turboVisual ? 18 : (ehJogador ? 12 : 8);
+    ctx.shadowColor = estaIndestrutivel ? "#38bdf8" : (turboVisual ? "#facc15" : cobra.brilho);
+    ctx.shadowBlur = estaIndestrutivel ? 20 : (turboVisual ? 18 : (ehJogador ? 12 : 8));
 
     for (let i = nos.length - 1; i >= 0; i--) {
       const pTela = mundoParaTela(nos[i].x, nos[i].y);
@@ -841,6 +1049,12 @@ else:
         ? (ehJogador ? COR_CABECA : cobra.destaque)
         : corSegmento(i, cobra.arcoiris, ehJogador ? COR_CORPO : cobra.base, ehJogador ? COR_CABECA : cobra.destaque);
       ctx.fill();
+
+      if (estaIndestrutivel && i % 2 === 0) {
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.75)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
     }
 
     ctx.shadowBlur = 0;
@@ -886,13 +1100,20 @@ else:
     ctx.fill();
     ctx.stroke();
 
+    for (const bau of baus) {
+      const bx = mx + (bau.x / MUNDO_LARGURA) * tam;
+      const by = my + (bau.y / MUNDO_ALTURA) * tam;
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(bx - 1.5, by - 1.5, 3, 3);
+    }
+
     for (const bot of bots) {
       if (bot.nos.length === 0) continue;
       const bx = mx + (bot.nos[0].x / MUNDO_LARGURA) * tam;
       const by = my + (bot.nos[0].y / MUNDO_ALTURA) * tam;
       ctx.fillStyle = bot.destaque;
       ctx.beginPath();
-      ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
+      ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -906,8 +1127,20 @@ else:
     ctx.restore();
   }
 
-  function desenharSaida() {
+  function desenharSaida(agoraMs) {
     desenharGradeHexagonalCamera();
+
+    // Anel visual quando o poder Ímã está ativo
+    if (poderesAte.ima > agoraMs) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.25)";
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(canvas.width / 2, canvas.height / 2, 160, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (controleAtivo === "mouse" && mouseTela) {
       ctx.save();
@@ -932,13 +1165,13 @@ else:
       ctx.globalAlpha = 1;
     }
 
-    const agora = performance.now() * 0.005;
+    const t = agoraMs * 0.005;
     for (const o of orbes) {
       const pTela = mundoParaTela(o.x, o.y);
       if (pTela.x < -20 || pTela.x > canvas.width + 20 || pTela.y < -20 || pTela.y > canvas.height + 20) {
         continue;
       }
-      const pulso = 1 + Math.sin(agora + o.fase) * 0.18;
+      const pulso = 1 + Math.sin(t + o.fase) * 0.18;
       ctx.save();
       ctx.shadowColor = o.cor;
       ctx.shadowBlur = 12;
@@ -949,11 +1182,14 @@ else:
       ctx.restore();
     }
 
+    desenharBaus(agoraMs);
+
     for (const bot of bots) {
-      desenharCobra(bot, false);
+      desenharCobra(bot, false, agoraMs);
     }
 
-    desenharCobra(jogador, true);
+    desenharCobra(jogador, true, agoraMs);
+    desenharIndicadoresLuneta(agoraMs);
     desenharMinimapa();
   }
 
@@ -975,7 +1211,12 @@ else:
     for (let i = 0; i < QTD_ORBES; i++) {
       orbes.push(criarOrbe());
     }
+    baus = [];
+    for (let i = 0; i < QTD_BAUS; i++) {
+      baus.push(criarBau());
+    }
     rastro = [];
+    poderesAte = { ima: 0, luneta: 0, indestrutivel: 0 };
     mouseTela = null;
     controleAtivo = "mouse";
     turboAtivo = false;
@@ -984,10 +1225,10 @@ else:
     encerrado = false;
     atualizarHud();
 
-    function loop() {
+    function loop(agoraMs) {
       if (encerrado) return;
-      atualizarProcessos();
-      desenharSaida();
+      atualizarProcessos(agoraMs);
+      desenharSaida(agoraMs);
       animId = requestAnimationFrame(loop);
     }
     animId = requestAnimationFrame(loop);
@@ -1008,7 +1249,7 @@ else:
         .replace("__ACESSORIOS__", acessorios_json)
     )
 
-    components.html(jogo_html, height=730)
+    components.html(jogo_html, height=765)
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
