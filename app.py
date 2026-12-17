@@ -5,7 +5,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Offline", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Híbrido", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -13,42 +13,91 @@ MUSICAS_DISPONIVEIS = [
     {
         "id": "sem_musica",
         "titulo": "🔇 Sem música (Silêncio)",
+        "youtube_id": "",
         "bpm": 0,
         "notas": [],
     },
     {
-        "id": "oqcsente",
-        "titulo": "🎵 Boladin 211 - OQCSENTE (Batida Offline)",
+        "id": "oqcsente_yt",
+        "titulo": "🌐 Boladin 211 - OQCSENTE (Com internet)",
+        "youtube_id": "syCKz63Xzb0",
         "bpm": 130,
         "notas": [164.81, 196.00, 220.00, 196.00, 246.94, 220.00, 196.00, 164.81],
     },
     {
-        "id": "mulher_do_chefe_2",
-        "titulo": "🎵 Boladin 211 - Mulher do Chefe 2 (Batida Offline)",
+        "id": "mulher_do_chefe_2_yt",
+        "titulo": "🌐 Boladin 211 - Mulher do Chefe 2 (Com internet)",
+        "youtube_id": "8i6tRN1NFMg",
         "bpm": 134,
         "notas": [146.83, 174.61, 220.00, 196.00, 174.61, 164.81, 146.83, 196.00],
     },
     {
-        "id": "traje_do_colorado",
-        "titulo": "🎵 Boladin 211 - Traje do Colorado (Batida Offline)",
+        "id": "traje_do_colorado_yt",
+        "titulo": "🌐 Boladin 211 - Traje do Colorado (Com internet)",
+        "youtube_id": "1jbDM4f0SrU",
         "bpm": 128,
         "notas": [130.81, 155.56, 196.00, 233.08, 196.00, 174.61, 155.56, 130.81],
     },
     {
-        "id": "paro_no_tempo",
-        "titulo": "🎵 Boladin211 - Paro No Tempo (Batida Offline)",
+        "id": "paro_no_tempo_yt",
+        "titulo": "🌐 Boladin211 - Paro No Tempo (Com internet)",
+        "youtube_id": "BVyE6Nef6ao",
         "bpm": 124,
         "notas": [174.61, 207.65, 261.63, 233.08, 207.65, 196.00, 174.61, 155.56],
     },
     {
-        "id": "ninguem_deu_nada",
-        "titulo": "🎵 Ninguém Deu Nada pra Nós (Batida Offline)",
+        "id": "ninguem_deu_nada_yt",
+        "titulo": "🌐 Ninguém Deu Nada pra Nós - DJ Alle da Coro feat. Oruam, Tz da Coronel e Boladin 211 (Com internet)",
+        "youtube_id": "4VVTT3yx3KA",
         "bpm": 132,
         "notas": [196.00, 233.08, 261.63, 293.66, 261.63, 233.08, 196.00, 174.61],
     },
     {
-        "id": "polo_branca",
-        "titulo": '🎵 DJ GM e Oldilla “Polo Branca” (Batida Offline)',
+        "id": "polo_branca_yt",
+        "titulo": '🌐 DJ GM e Oldilla “Polo Branca” MCs Kako, Vinny, Leozinho ZS, Piedro e Magal (Com internet)',
+        "youtube_id": "X9bxhwy7DsI",
+        "bpm": 136,
+        "notas": [164.81, 164.81, 220.00, 246.94, 261.63, 246.94, 220.00, 196.00],
+    },
+    {
+        "id": "oqcsente_offline",
+        "titulo": "💾 Boladin 211 - OQCSENTE (Batida Offline)",
+        "youtube_id": "",
+        "bpm": 130,
+        "notas": [164.81, 196.00, 220.00, 196.00, 246.94, 220.00, 196.00, 164.81],
+    },
+    {
+        "id": "mulher_do_chefe_2_offline",
+        "titulo": "💾 Boladin 211 - Mulher do Chefe 2 (Batida Offline)",
+        "youtube_id": "",
+        "bpm": 134,
+        "notas": [146.83, 174.61, 220.00, 196.00, 174.61, 164.81, 146.83, 196.00],
+    },
+    {
+        "id": "traje_do_colorado_offline",
+        "titulo": "💾 Boladin 211 - Traje do Colorado (Batida Offline)",
+        "youtube_id": "",
+        "bpm": 128,
+        "notas": [130.81, 155.56, 196.00, 233.08, 196.00, 174.61, 155.56, 130.81],
+    },
+    {
+        "id": "paro_no_tempo_offline",
+        "titulo": "💾 Boladin211 - Paro No Tempo (Batida Offline)",
+        "youtube_id": "",
+        "bpm": 124,
+        "notas": [174.61, 207.65, 261.63, 233.08, 207.65, 196.00, 174.61, 155.56],
+    },
+    {
+        "id": "ninguem_deu_nada_offline",
+        "titulo": "💾 Ninguém Deu Nada pra Nós (Batida Offline)",
+        "youtube_id": "",
+        "bpm": 132,
+        "notas": [196.00, 233.08, 261.63, 293.66, 261.63, 233.08, 196.00, 174.61],
+    },
+    {
+        "id": "polo_branca_offline",
+        "titulo": '💾 DJ GM e Oldilla “Polo Branca” (Batida Offline)',
+        "youtube_id": "",
         "bpm": 136,
         "notas": [164.81, 164.81, 220.00, 246.94, 261.63, 246.94, 220.00, 196.00],
     },
@@ -150,7 +199,7 @@ def carregar_armazenamento() -> dict:
         "recorde": 0,
         "ultima_pontuacao": 0,
         "nome": "Cobrinha",
-        "musica_id": "oqcsente",
+        "musica_id": "oqcsente_yt",
         "volume": 80,
         "paleta": "Arco-Íris Vibrante",
         "cor_cabeca": "#f472b6",
@@ -263,7 +312,7 @@ def salvar_preferencias() -> None:
     salvar_armazenamento(st.session_state.storage)
 
 
-st.title("🐍 Snake Arena Hex (Offline)")
+st.title("🐍 Snake Arena Hex")
 
 topo1, topo2 = st.columns(2)
 with topo1:
@@ -272,10 +321,19 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Música Offline, Volume, Cores e 100 Acessórios")
+    st.subheader("Tela Inicial — Músicas (Com Internet ou Offline), Volume, Cores e 100 Acessórios")
+
+    ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
+    musica_escolhida = st.selectbox(
+        "Escolha a música (com internet ou modo offline)",
+        options=ids_musicas,
+        format_func=lambda mid: MAPA_MUSICAS[mid]["titulo"],
+        index=ids_musicas.index(st.session_state.musica_id),
+    )
+    st.session_state.musica_id = musica_escolhida
 
     arquivo_audio = st.file_uploader(
-        "Opcional: envie uma música salva no aparelho (.mp3, .wav, .ogg, .m4a) para tocar sem internet",
+        "Opcional (100% offline): envie um arquivo de música salvo no aparelho (.mp3, .wav, .ogg, .m4a)",
         type=["mp3", "wav", "ogg", "m4a"],
     )
     if arquivo_audio is not None:
@@ -284,22 +342,13 @@ if st.session_state.na_tela_inicial:
         b64 = base64.b64encode(raw_bytes).decode("ascii")
         st.session_state.audio_custom_data_url = f"data:{mime};base64,{b64}"
         st.session_state.audio_custom_nome = arquivo_audio.name
-        st.success(f"Música carregada: {arquivo_audio.name}")
+        st.success(f"Música local carregada: {arquivo_audio.name}")
     elif st.session_state.audio_custom_nome:
-        st.info(f"Música carregada pronta: {st.session_state.audio_custom_nome}")
-        if st.button("Remover música enviada e usar batida do jogo"):
+        st.info(f"Música local pronta: {st.session_state.audio_custom_nome}")
+        if st.button("Remover música enviada"):
             st.session_state.audio_custom_data_url = ""
             st.session_state.audio_custom_nome = ""
             st.rerun()
-
-    ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
-    musica_escolhida = st.selectbox(
-        "Ou escolha uma batida offline embutida",
-        options=ids_musicas,
-        format_func=lambda mid: MAPA_MUSICAS[mid]["titulo"],
-        index=ids_musicas.index(st.session_state.musica_id),
-    )
-    st.session_state.musica_id = musica_escolhida
 
     vol_inicial = st.slider(
         "Volume inicial da música (%)",
@@ -423,15 +472,17 @@ else:
     acessorios_json = json.dumps(st.session_state.acessorios_selecionados)
     musica_cfg = MAPA_MUSICAS.get(st.session_state.musica_id, MAPA_MUSICAS["sem_musica"])
     vol_seguro = max(0, min(100, int(st.session_state.volume_musica)))
+    yt_id = musica_cfg.get("youtube_id", "")
     bpm_musica = int(musica_cfg.get("bpm", 0))
     notas_musica_json = json.dumps(musica_cfg.get("notas", []))
 
     usando_custom = bool(st.session_state.audio_custom_data_url)
     titulo_exibido = (
-        f"🎵 {st.session_state.audio_custom_nome}"
+        f"💾 {st.session_state.audio_custom_nome}"
         if usando_custom
         else musica_cfg["titulo"]
     )
+    yt_id_efetivo = "" if usando_custom else yt_id
 
     template_html = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -507,6 +558,14 @@ else:
     text-align: right;
     font-weight: 700;
     color: #38bdf8;
+  }
+  #yt-audio-oculto {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    opacity: 0.001;
+    pointer-events: none;
+    overflow: hidden;
   }
   .hud {
     width: 100%;
@@ -726,6 +785,7 @@ else:
     </div>
   </div>
 
+  <div id="yt-audio-oculto"><div id="yt-player"></div></div>
   <audio id="audio-local" loop preload="auto"></audio>
 
   <div class="hud">
@@ -778,7 +838,7 @@ else:
       </div>
     </div>
   </div>
-  <div class="dica">100% Offline | PC: teclas 1, 2 e 3 = poderes | - e + = volume | Celular: botões, joystick e TURBO</div>
+  <div class="dica">PC: teclas 1, 2 e 3 = poderes | - e + = volume | Celular: botões, joystick e TURBO</div>
 
 <script>
 (() => {
@@ -818,11 +878,14 @@ else:
   const PADRAO_PINTURA = "__PADRAO_PINTURA__";
   const ACESSORIOS = new Set(__ACESSORIOS__);
   const VOLUME_INICIAL = Number("__VOLUME_INICIAL__") || 80;
+  const YOUTUBE_ID = "__YOUTUBE_ID__";
   const BPM_MUSICA = Number("__BPM_MUSICA__") || 0;
   const NOTAS_MUSICA = __NOTAS_MUSICA__;
   const AUDIO_CUSTOM_URL = "__AUDIO_CUSTOM_URL__";
 
-  // Sistema de Áudio Offline (Arquivo Local OU Sintetizador Web Audio)
+  // Sistema de Áudio: YouTube (com internet, sem vídeo) | Arquivo Local | Batida Offline
+  let ytPlayer = null;
+  let ytPronto = false;
   let audioCtx = null;
   let masterGain = null;
   let timerBatida = null;
@@ -832,8 +895,9 @@ else:
   let musicaTocando = false;
 
   const temAudioCustom = AUDIO_CUSTOM_URL.length > 0;
-  const temBatidaSint = !temAudioCustom && BPM_MUSICA > 0 && NOTAS_MUSICA.length > 0;
-  const temQualquerSom = temAudioCustom || temBatidaSint;
+  const temYoutube = !temAudioCustom && YOUTUBE_ID.length > 0;
+  const temBatidaSint = !temAudioCustom && !temYoutube && BPM_MUSICA > 0 && NOTAS_MUSICA.length > 0;
+  const temQualquerSom = temAudioCustom || temYoutube || temBatidaSint;
 
   if (temAudioCustom) {
     audioLocal.src = AUDIO_CUSTOM_URL;
@@ -864,6 +928,17 @@ else:
       audioLocal.volume = nivel;
     }
 
+    if (temYoutube && ytPlayer && ytPronto) {
+      try {
+        if (mudoAtivo || volumeAtual === 0) {
+          ytPlayer.mute();
+        } else {
+          ytPlayer.unMute();
+          ytPlayer.setVolume(volumeAtual);
+        }
+      } catch (_) {}
+    }
+
     if (masterGain && audioCtx) {
       const ganho = (mudoAtivo || !musicaTocando) ? 0 : nivel * 0.9;
       masterGain.gain.setValueAtTime(ganho, audioCtx.currentTime);
@@ -877,7 +952,6 @@ else:
     const agora = audioCtx.currentTime;
     const freq = NOTAS_MUSICA[passoAudio % NOTAS_MUSICA.length];
 
-    // Melodia principal
     const osc = audioCtx.createOscillator();
     const env = audioCtx.createGain();
     osc.type = "sawtooth";
@@ -890,7 +964,6 @@ else:
     osc.start(agora);
     osc.stop(agora + 0.23);
 
-    // Tamborzão / grave forte
     if (passoAudio % 2 === 0) {
       const kick = audioCtx.createOscillator();
       const kEnv = audioCtx.createGain();
@@ -923,6 +996,16 @@ else:
       return;
     }
 
+    if (temYoutube) {
+      musicaTocando = true;
+      atualizarBotaoPlayUi();
+      if (ytPlayer && ytPronto) {
+        aplicarVolumeGeral();
+        try { ytPlayer.playVideo(); } catch (_) {}
+      }
+      return;
+    }
+
     if (temBatidaSint) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
@@ -951,6 +1034,9 @@ else:
     if (temAudioCustom) {
       audioLocal.pause();
     }
+    if (temYoutube && ytPlayer && ytPronto) {
+      try { ytPlayer.pauseVideo(); } catch (_) {}
+    }
     aplicarVolumeGeral();
     atualizarBotaoPlayUi();
   }
@@ -959,6 +1045,9 @@ else:
     musicaTocando = false;
     if (temAudioCustom) {
       audioLocal.pause();
+    }
+    if (temYoutube && ytPlayer && ytPronto) {
+      try { ytPlayer.stopVideo(); } catch (_) {}
     }
     if (timerBatida) {
       clearInterval(timerBatida);
@@ -1016,7 +1105,47 @@ else:
     }
   });
 
-  // Tenta iniciar na abertura e garante no primeiro clique/toque/tecla dentro do jogo
+  if (temYoutube) {
+    window.onYouTubeIframeAPIReady = function () {
+      ytPlayer = new YT.Player("yt-player", {
+        height: "1",
+        width: "1",
+        videoId: YOUTUBE_ID,
+        playerVars: {
+          autoplay: 1,
+          loop: 1,
+          playlist: YOUTUBE_ID,
+          controls: 0,
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1
+        },
+        events: {
+          onReady: function (ev) {
+            ytPronto = true;
+            aplicarVolumeGeral();
+            if (musicaTocando) {
+              try { ev.target.playVideo(); } catch (_) {}
+            }
+          },
+          onStateChange: function (ev) {
+            if (ev.data === 1) {
+              musicaTocando = true;
+              atualizarBotaoPlayUi();
+            } else if (ev.data === 2) {
+              musicaTocando = false;
+              atualizarBotaoPlayUi();
+            }
+          }
+        }
+      });
+    };
+
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+  }
+
   iniciarSomAgora();
   function desbloquearNoPrimeiroGesto() {
     if (!musicaTocando && temQualquerSom) {
@@ -2344,6 +2473,7 @@ else:
         .replace("__ACESSORIOS__", acessorios_json)
         .replace("__VOLUME_INICIAL__", str(vol_seguro))
         .replace("__TITULO_MUSICA__", titulo_musica_escapado)
+        .replace("__YOUTUBE_ID__", yt_id_efetivo)
         .replace("__BPM_MUSICA__", str(bpm_musica))
         .replace("__NOTAS_MUSICA__", notas_musica_json)
         .replace("__AUDIO_CUSTOM_URL__", st.session_state.audio_custom_data_url)
