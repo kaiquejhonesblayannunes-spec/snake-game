@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Poderes por Tecla", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Mobile e PC", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -139,8 +139,8 @@ if st.session_state.na_tela_inicial:
     st.session_state.acessorios_selecionados = nova_lista_acessorios
 
     st.caption(
-        "Controles: Mova o mouse ou use Setas / WASD; clique esquerdo = TURBO. "
-        "Abra baús para ganhar bolinhas ou guardar poderes (1 = Ímã, 2 = Luneta, 3 = Indestrutível)."
+        "PC: Mouse ou Setas/WASD = mover | Clique esq. = TURBO | 1, 2, 3 = poderes. "
+        "Celular: Toque/joystick = mover | Botão TURBO no canto | Botões 1, 2, 3 no canto = poderes."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -159,9 +159,9 @@ else:
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
     display: flex;
     flex-direction: column;
@@ -169,6 +169,7 @@ else:
     background: transparent;
     font-family: system-ui, -apple-system, sans-serif;
     color: #f8fafc;
+    user-select: none;
   }
   .hud {
     width: 100%;
@@ -176,14 +177,14 @@ else:
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     align-items: center;
-    padding: 8px 14px;
+    padding: 7px 12px;
     margin-bottom: 6px;
     border-radius: 10px;
     background: #18181b;
     border: 1px solid #27272a;
-    font-size: 13px;
+    font-size: 12px;
   }
   .turbo-on {
     color: #facc15;
@@ -194,9 +195,9 @@ else:
     max-width: 640px;
     display: flex;
     justify-content: center;
-    gap: 12px;
+    gap: 8px;
     margin-bottom: 6px;
-    padding: 6px 10px;
+    padding: 6px 8px;
     border-radius: 10px;
     background: #141418;
     border: 1px solid #27272a;
@@ -206,27 +207,29 @@ else:
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    min-width: 82px;
+    flex: 1;
+    max-width: 150px;
   }
   .tecla-acima {
     font-size: 11px;
     font-weight: 700;
     color: #facc15;
     background: #27272a;
-    padding: 1px 7px;
+    padding: 1px 8px;
     border-radius: 5px;
     border: 1px solid #3f3f46;
   }
   .btn-poder {
     width: 100%;
-    padding: 5px 8px;
+    padding: 6px 6px;
     border-radius: 8px;
     border: 1px solid #3f3f46;
     background: #27272a;
     color: #f8fafc;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
+    touch-action: manipulation;
   }
   .btn-poder.ativo {
     border-color: #38bdf8;
@@ -242,12 +245,12 @@ else:
     max-width: 640px;
     min-height: 24px;
     margin-bottom: 6px;
-    padding: 4px 12px;
+    padding: 4px 10px;
     border-radius: 8px;
     background: rgba(24, 24, 27, 0.85);
     border: 1px solid rgba(250, 204, 21, 0.25);
     color: #fde047;
-    font-size: 12px;
+    font-size: 11px;
     text-align: center;
   }
   .wrapper {
@@ -266,14 +269,14 @@ else:
     cursor: crosshair;
     touch-action: none;
   }
-  /* Botões no canto da tela para ativar poderes no celular */
-  .controles-celular {
+  /* Canto inferior esquerdo: poderes no celular */
+  .controles-celular-esq {
     position: absolute;
     left: 10px;
     bottom: 10px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     z-index: 5;
   }
   .btn-mobile {
@@ -281,8 +284,8 @@ else:
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-width: 58px;
-    padding: 5px 7px;
+    min-width: 54px;
+    padding: 5px 6px;
     border-radius: 10px;
     border: 1px solid rgba(250, 204, 21, 0.55);
     background: rgba(15, 16, 22, 0.86);
@@ -303,11 +306,76 @@ else:
   .btn-mobile:disabled {
     opacity: 0.38;
   }
+
+  /* Canto inferior direito: turbo e joystick virtual para celular */
+  .controles-celular-dir {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 5;
+  }
+  .btn-turbo-mobile {
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(250, 204, 21, 0.7);
+    background: rgba(15, 16, 22, 0.88);
+    color: #fde047;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .btn-turbo-mobile.ativo {
+    background: #ca8a04;
+    color: #09090b;
+  }
+  .joystick-base {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: rgba(15, 16, 22, 0.72);
+    border: 1.5px solid rgba(161, 161, 170, 0.45);
+    touch-action: none;
+  }
+  .joystick-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 30px;
+    height: 30px;
+    margin-left: -15px;
+    margin-top: -15px;
+    border-radius: 50%;
+    background: rgba(248, 250, 252, 0.82);
+    border: 1.5px solid #09090b;
+    pointer-events: none;
+  }
   .dica {
     margin-top: 8px;
-    font-size: 12px;
+    font-size: 11px;
     color: #a1a1aa;
     text-align: center;
+  }
+  @media (max-width: 480px) {
+    .btn-poder {
+      font-size: 10px;
+      padding: 5px 4px;
+    }
+    .joystick-base {
+      width: 68px;
+      height: 68px;
+    }
+    .joystick-knob {
+      width: 26px;
+      height: 26px;
+      margin-left: -13px;
+      margin-top: -13px;
+    }
   }
 </style>
 </head>
@@ -319,7 +387,6 @@ else:
     <span>Baús: <strong id="hud-baus">10</strong></span>
   </div>
 
-  <!-- Barra de poderes com número indicativo acima de cada poder -->
   <div class="barra-poderes" aria-label="Poderes">
     <div class="slot-poder">
       <span class="tecla-acima">1</span>
@@ -340,8 +407,7 @@ else:
   <div class="wrapper">
     <canvas id="campo" width="640" height="640"></canvas>
 
-    <!-- Canto inferior esquerdo para ativação rápida no celular -->
-    <div class="controles-celular" aria-label="Poderes no celular">
+    <div class="controles-celular-esq" aria-label="Poderes no celular">
       <button class="btn-mobile" id="mob-p1" type="button">
         <span class="num-mobile">1</span>
         <span>🧲</span>
@@ -355,8 +421,15 @@ else:
         <span>🛡️</span>
       </button>
     </div>
+
+    <div class="controles-celular-dir" aria-label="Controles de movimento e turbo no celular">
+      <button class="btn-turbo-mobile" id="mob-turbo" type="button">⚡ TURBO</button>
+      <div class="joystick-base" id="joystick-base">
+        <div class="joystick-knob" id="joystick-knob"></div>
+      </div>
+    </div>
   </div>
-  <div class="dica">PC: teclas 1, 2 e 3 ativam poderes | Celular: botões no canto | Mouse/Setas/WASD = mover | Clique esq. = TURBO</div>
+  <div class="dica">PC: teclas 1, 2 e 3 ativam poderes | Celular: botões no canto, joystick e TURBO</div>
 
 <script>
 (() => {
@@ -375,6 +448,9 @@ else:
   const mobP1 = document.getElementById("mob-p1");
   const mobP2 = document.getElementById("mob-p2");
   const mobP3 = document.getElementById("mob-p3");
+  const mobTurbo = document.getElementById("mob-turbo");
+  const joystickBase = document.getElementById("joystick-base");
+  const joystickKnob = document.getElementById("joystick-knob");
 
   const COR_CABECA = "__COR_CABECA__";
   const COR_CORPO = "__COR_CORPO__";
@@ -416,12 +492,12 @@ else:
   let mouseTela = null;
   let controleAtivo = "mouse";
   let turboAtivo = false;
+  let turboAlternadoMobile = false;
   let framesTurbo = 0;
   let placar = 0;
   let encerrado = false;
   let animId = null;
 
-  // Cargas guardadas (1: ímã, 2: luneta, 3: indestrutível) e tempo ativo
   let estoquePoderes = {
     ima: 1,
     luneta: 1,
@@ -539,7 +615,7 @@ else:
     if (!chave) return;
 
     if (estoquePoderes[chave] <= 0) {
-      avisoBau.textContent = `Sem carga de ${nomeBonito} no momento. Abra baús (📦) para ganhar mais!`;
+      avisoBau.textContent = `Sem carga de ${nomeBonito}. Abra baús (📦) para ganhar mais!`;
       return;
     }
 
@@ -573,10 +649,14 @@ else:
     mobP1.className = poderesAte.ima > agoraMs ? "btn-mobile ativo" : "btn-mobile";
     mobP2.className = poderesAte.luneta > agoraMs ? "btn-mobile ativo" : "btn-mobile";
     mobP3.className = poderesAte.indestrutivel > agoraMs ? "btn-mobile ativo" : "btn-mobile";
+
+    const turboLigado = turboAtivo || turboAlternadoMobile;
+    mobTurbo.className = turboLigado ? "btn-turbo-mobile ativo" : "btn-turbo-mobile";
   }
 
   function atualizarHud(agoraMs = performance.now()) {
-    const podeTurbo = turboAtivo && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
+    const turboLigado = turboAtivo || turboAlternadoMobile;
+    const podeTurbo = turboLigado && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
     hudPlacar.textContent = String(placar);
     hudTam.textContent = String(jogador.nos.length);
     hudTurbo.textContent = podeTurbo ? "ON" : "OFF";
@@ -604,13 +684,13 @@ else:
       avisoBau.textContent = "📦 Baú aberto! Ganhou bolinhas de tamanho extras e +3 pontos!";
     } else if (sorteado === "ima") {
       estoquePoderes.ima += 1;
-      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🧲 Ímã (use a tecla 1 ou botão no canto)!";
+      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🧲 Ímã (tecla 1 ou botão no canto)!";
     } else if (sorteado === "luneta") {
       estoquePoderes.luneta += 1;
-      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🔭 Luneta (use a tecla 2 ou botão no canto)!";
+      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🔭 Luneta (tecla 2 ou botão no canto)!";
     } else if (sorteado === "indestrutivel") {
       estoquePoderes.indestrutivel += 1;
-      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🛡️ Indestrutível (use a tecla 3 ou botão no canto)!";
+      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🛡️ Indestrutível (tecla 3 ou botão no canto)!";
     }
   }
 
@@ -621,10 +701,63 @@ else:
   mobP2.addEventListener("click", () => ativarPoder(2));
   mobP3.addEventListener("click", () => ativarPoder(3));
 
+  mobTurbo.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    turboAlternadoMobile = !turboAlternadoMobile;
+    atualizarHud();
+  }, { passive: false });
+
+  mobTurbo.addEventListener("click", () => {
+    turboAlternadoMobile = !turboAlternadoMobile;
+    atualizarHud();
+  });
+
+  function resetarJoystick() {
+    joystickKnob.style.transform = "translate(0px, 0px)";
+  }
+
+  function atualizarJoystick(clientX, clientY) {
+    if (encerrado || !jogador) return;
+    const rect = joystickBase.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const maxOffset = rect.width * 0.34;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 4) {
+      const clampedDist = Math.min(dist, maxOffset);
+      const ang = Math.atan2(dy, dx);
+      joystickKnob.style.transform = `translate(${Math.cos(ang) * clampedDist}px, ${Math.sin(ang) * clampedDist}px)`;
+      controleAtivo = "joystick";
+      jogador.anguloAlvo = ang;
+    }
+  }
+
+  joystickBase.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (e.touches.length > 0) {
+      atualizarJoystick(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  joystickBase.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    if (e.touches.length > 0) {
+      atualizarJoystick(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+
+  joystickBase.addEventListener("touchend", (e) => {
+    e.preventDefault();
+    resetarJoystick();
+  }, { passive: false });
+
   function voltarTelaInicial() {
     if (encerrado) return;
     encerrado = true;
     turboAtivo = false;
+    turboAlternadoMobile = false;
     cancelAnimationFrame(animId);
 
     try {
@@ -648,7 +781,7 @@ else:
     ctx.fillText("Placar final: " + placar, canvas.width / 2, canvas.height / 2 + 22);
   }
 
-  function atualizarPonteiro(clientX, clientY) {
+  function atualizarPonteiro(clientX, clientY, modo = "mouse") {
     if (encerrado) return;
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
@@ -657,18 +790,18 @@ else:
       x: (clientX - rect.left) * scaleX,
       y: (clientY - rect.top) * scaleY
     };
-    controleAtivo = "mouse";
+    controleAtivo = modo;
   }
 
   canvas.addEventListener("mousedown", (e) => {
-    atualizarPonteiro(e.clientX, e.clientY);
+    atualizarPonteiro(e.clientX, e.clientY, "mouse");
     if (e.button === 0) {
       turboAtivo = true;
     }
   });
 
   canvas.addEventListener("mousemove", (e) => {
-    atualizarPonteiro(e.clientX, e.clientY);
+    atualizarPonteiro(e.clientX, e.clientY, "mouse");
     if ((e.buttons & 1) === 1) {
       turboAtivo = true;
     }
@@ -687,14 +820,14 @@ else:
   canvas.addEventListener("touchstart", (e) => {
     e.preventDefault();
     if (e.touches.length > 0) {
-      atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY);
+      atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY, "mouse");
     }
   }, { passive: false });
 
   canvas.addEventListener("touchmove", (e) => {
     e.preventDefault();
     if (e.touches.length > 0) {
-      atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY);
+      atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY, "mouse");
     }
   }, { passive: false });
 
@@ -848,7 +981,8 @@ else:
 
     atualizarAlvoJogador();
 
-    const podeTurbo = turboAtivo && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
+    const turboLigado = turboAtivo || turboAlternadoMobile;
+    const podeTurbo = turboLigado && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
     const velJogador = podeTurbo ? jogador.velocidade * MULTIPLICADOR_TURBO : jogador.velocidade;
     avancarCobra(jogador, 0.2, velJogador);
 
@@ -1199,7 +1333,8 @@ else:
     }
 
     const estaIndestrutivel = ehJogador && poderesAte.indestrutivel > agoraMs;
-    const turboVisual = ehJogador && turboAtivo && cobra.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
+    const turboLigado = turboAtivo || turboAlternadoMobile;
+    const turboVisual = ehJogador && turboLigado && cobra.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
 
     ctx.save();
     ctx.shadowColor = estaIndestrutivel ? "#38bdf8" : (turboVisual ? "#facc15" : cobra.brilho);
@@ -1256,10 +1391,10 @@ else:
   }
 
   function desenharMinimapa() {
-    const tam = 104;
-    const margem = 12;
+    const tam = 92;
+    const margem = 10;
     const mx = canvas.width - tam - margem;
-    const my = canvas.height - tam - margem;
+    const my = margem;
 
     ctx.save();
     ctx.fillStyle = "rgba(15, 16, 22, 0.78)";
@@ -1311,12 +1446,14 @@ else:
       ctx.restore();
     }
 
+    const turboLigado = turboAtivo || turboAlternadoMobile;
+
     if (controleAtivo === "mouse" && mouseTela) {
       ctx.save();
-      ctx.strokeStyle = turboAtivo ? "rgba(250, 204, 21, 0.75)" : "rgba(248, 250, 252, 0.32)";
-      ctx.lineWidth = turboAtivo ? 2.2 : 1.5;
+      ctx.strokeStyle = turboLigado ? "rgba(250, 204, 21, 0.75)" : "rgba(248, 250, 252, 0.32)";
+      ctx.lineWidth = turboLigado ? 2.2 : 1.5;
       ctx.beginPath();
-      ctx.arc(mouseTela.x, mouseTela.y, turboAtivo ? 10 : 7, 0, Math.PI * 2);
+      ctx.arc(mouseTela.x, mouseTela.y, turboLigado ? 10 : 7, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -1390,6 +1527,8 @@ else:
     mouseTela = null;
     controleAtivo = "mouse";
     turboAtivo = false;
+    turboAlternadoMobile = false;
+    resetarJoystick();
     framesTurbo = 0;
     placar = 0;
     encerrado = false;
@@ -1419,7 +1558,7 @@ else:
         .replace("__ACESSORIOS__", acessorios_json)
     )
 
-    components.html(jogo_html, height=815)
+    components.html(jogo_html, height=820)
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
