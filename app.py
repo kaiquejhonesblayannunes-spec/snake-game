@@ -123,6 +123,81 @@ def construir_100_acessorios() -> list[tuple[str, str]]:
 LISTA_ACESSORIOS = construir_100_acessorios()
 CHAVES_ACESSORIOS_VALIDAS = {chave for chave, _ in LISTA_ACESSORIOS}
 
+CATEGORIAS_ACESSORIOS: list[tuple[str, list[str]]] = [
+    (
+        "👑 Cabeça e Rosto",
+        [
+            "coroa", "cartola", "bone", "formatura", "laco", "fones",
+            "unicornio", "antenas", "aureola", "oculos", "visor",
+            "monoculo", "bigode", "mascara",
+        ],
+    ),
+    (
+        "✨ Corpo e Efeitos",
+        ["asas_anjo", "asas_morcego", "cachecol", "armadura", "rastro", "aura"],
+    ),
+    (
+        "🔥 Elementos e Natureza",
+        [
+            "ac_01", "ac_02", "ac_03", "ac_04", "ac_05", "ac_06", "ac_07", "ac_08",
+            "ac_21", "ac_22", "ac_23", "ac_24",
+            "ac_41", "ac_42", "ac_43", "ac_44", "ac_45", "ac_46", "ac_47", "ac_48",
+            "ac_61", "ac_62", "ac_63", "ac_64",
+            "ac_81", "ac_82", "ac_83", "ac_84",
+        ],
+    ),
+    (
+        "🐲 Criaturas e Fantasia",
+        [
+            "ac_09", "ac_10", "ac_11", "ac_12", "ac_13", "ac_14", "ac_15",
+            "ac_16", "ac_17", "ac_18", "ac_19", "ac_20",
+            "ac_49", "ac_50", "ac_51", "ac_52", "ac_53", "ac_54", "ac_55",
+            "ac_56", "ac_57", "ac_58", "ac_59", "ac_60",
+            "ac_85", "ac_86", "ac_87", "ac_88", "ac_89", "ac_90",
+        ],
+    ),
+    (
+        "🍓 Comidas e Festa",
+        [
+            "ac_25", "ac_26", "ac_27", "ac_28", "ac_29", "ac_30", "ac_31", "ac_32", "ac_33",
+            "ac_65", "ac_66", "ac_67", "ac_68", "ac_69", "ac_70", "ac_71", "ac_72", "ac_73",
+            "ac_91", "ac_92", "ac_93",
+        ],
+    ),
+    (
+        "🏆 Itens e Magia",
+        [
+            "ac_34", "ac_35", "ac_36", "ac_37", "ac_38", "ac_39", "ac_40",
+            "ac_74", "ac_75", "ac_76", "ac_77", "ac_78", "ac_79", "ac_80",
+            "ac_94", "ac_95", "ac_96", "ac_97", "ac_98", "ac_99", "ac_100",
+        ],
+    ),
+]
+
+
+def organizar_acessorios_por_categoria() -> list[tuple[str, list[tuple[str, str]]]]:
+    mapa_itens = dict(LISTA_ACESSORIOS)
+    usados: set[str] = set()
+    resultado: list[tuple[str, list[tuple[str, str]]]] = []
+
+    for nome_cat, chaves in CATEGORIAS_ACESSORIOS:
+        itens_cat = []
+        for chave in chaves:
+            if chave in mapa_itens and chave not in usados:
+                itens_cat.append((chave, mapa_itens[chave]))
+                usados.add(chave)
+        if itens_cat:
+            resultado.append((nome_cat, itens_cat))
+
+    restantes = [(k, v) for k, v in LISTA_ACESSORIOS if k not in usados]
+    if restantes:
+        resultado.append(("📦 Outros Acessórios", restantes))
+
+    return resultado
+
+
+CATEGORIAS_ORGANIZADAS = organizar_acessorios_por_categoria()
+
 
 def carregar_armazenamento() -> dict:
     padrao = {
@@ -724,7 +799,7 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Prévia ao Vivo (Mesmo Tamanho do Jogo), Músicas e Cores")
+    st.subheader("Tela Inicial — Amostra da Cobrinha (Mesmo Tamanho do Jogo), Músicas e Categorias de Acessórios")
 
     ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
     musica_escolhida = st.selectbox(
@@ -837,6 +912,7 @@ if st.session_state.na_tela_inicial:
     )
     st.session_state.padrao_pintura = padrao_escolhido
 
+    st.markdown("**Amostra ao vivo de como vai ficar a cobrinha (mesmo tamanho do campo de jogo):**")
     renderizar_previa_cores_mesmo_tamanho(
         nome_cobra=st.session_state.nome_cobra,
         cor_cabeca=st.session_state.cor_cabeca,
@@ -847,24 +923,32 @@ if st.session_state.na_tela_inicial:
         acessorios=st.session_state.acessorios_selecionados,
     )
 
-    st.write(f"Acessórios combináveis (100 disponíveis — {len(st.session_state.acessorios_selecionados)} selecionados):")
+    st.write(
+        f"Acessórios por categoria ({len(LISTA_ACESSORIOS)} disponíveis — "
+        f"{len(st.session_state.acessorios_selecionados)} selecionados):"
+    )
     acessorios_atuais = set(st.session_state.acessorios_selecionados)
     novos_acessorios = []
 
-    with st.expander("Abrir catálogo completo de 100 acessórios", expanded=True):
-        for i in range(0, len(LISTA_ACESSORIOS), 4):
-            cols = st.columns(4)
-            for j in range(4):
-                if i + j < len(LISTA_ACESSORIOS):
-                    chave_ac, label_ac = LISTA_ACESSORIOS[i + j]
-                    with cols[j]:
-                        marcado = st.checkbox(
-                            label_ac,
-                            value=chave_ac in acessorios_atuais,
-                            key=f"chk_ac_{chave_ac}",
-                        )
-                        if marcado:
-                            novos_acessorios.append(chave_ac)
+    for idx_cat, (nome_categoria, itens_categoria) in enumerate(CATEGORIAS_ORGANIZADAS):
+        marcados_na_cat = sum(1 for chave_ac, _ in itens_categoria if chave_ac in acessorios_atuais)
+        with st.expander(
+            f"{nome_categoria} ({marcados_na_cat}/{len(itens_categoria)} selecionados)",
+            expanded=(idx_cat < 2),
+        ):
+            for i in range(0, len(itens_categoria), 4):
+                cols = st.columns(4)
+                for j in range(4):
+                    if i + j < len(itens_categoria):
+                        chave_ac, label_ac = itens_categoria[i + j]
+                        with cols[j]:
+                            marcado = st.checkbox(
+                                label_ac,
+                                value=chave_ac in acessorios_atuais,
+                                key=f"chk_ac_{chave_ac}",
+                            )
+                            if marcado:
+                                novos_acessorios.append(chave_ac)
 
     st.session_state.acessorios_selecionados = novos_acessorios
 
