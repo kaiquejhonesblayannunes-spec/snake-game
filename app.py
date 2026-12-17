@@ -1,3 +1,4 @@
+import base64
 import json
 import random
 from pathlib import Path
@@ -17,37 +18,37 @@ MUSICAS_DISPONIVEIS = [
     },
     {
         "id": "oqcsente",
-        "titulo": "🎵 Boladin 211 - OQCSENTE (Modo Offline)",
+        "titulo": "🎵 Boladin 211 - OQCSENTE (Batida Offline)",
         "bpm": 130,
         "notas": [164.81, 196.00, 220.00, 196.00, 246.94, 220.00, 196.00, 164.81],
     },
     {
         "id": "mulher_do_chefe_2",
-        "titulo": "🎵 Boladin 211 - Mulher do Chefe 2 (Modo Offline)",
+        "titulo": "🎵 Boladin 211 - Mulher do Chefe 2 (Batida Offline)",
         "bpm": 134,
         "notas": [146.83, 174.61, 220.00, 196.00, 174.61, 164.81, 146.83, 196.00],
     },
     {
         "id": "traje_do_colorado",
-        "titulo": "🎵 Boladin 211 - Traje do Colorado (Modo Offline)",
+        "titulo": "🎵 Boladin 211 - Traje do Colorado (Batida Offline)",
         "bpm": 128,
         "notas": [130.81, 155.56, 196.00, 233.08, 196.00, 174.61, 155.56, 130.81],
     },
     {
         "id": "paro_no_tempo",
-        "titulo": "🎵 Boladin211 - Paro No Tempo (Modo Offline)",
+        "titulo": "🎵 Boladin211 - Paro No Tempo (Batida Offline)",
         "bpm": 124,
         "notas": [174.61, 207.65, 261.63, 233.08, 207.65, 196.00, 174.61, 155.56],
     },
     {
         "id": "ninguem_deu_nada",
-        "titulo": "🎵 Ninguém Deu Nada pra Nós (Modo Offline)",
+        "titulo": "🎵 Ninguém Deu Nada pra Nós (Batida Offline)",
         "bpm": 132,
         "notas": [196.00, 233.08, 261.63, 293.66, 261.63, 233.08, 196.00, 174.61],
     },
     {
         "id": "polo_branca",
-        "titulo": '🎵 DJ GM e Oldilla “Polo Branca” (Modo Offline)',
+        "titulo": '🎵 DJ GM e Oldilla “Polo Branca” (Batida Offline)',
         "bpm": 136,
         "notas": [164.81, 164.81, 220.00, 246.94, 261.63, 246.94, 220.00, 196.00],
     },
@@ -130,7 +131,6 @@ NOMES_EXTRAS = [
 
 
 def construir_100_acessorios() -> list[tuple[str, str]]:
-    """Retorna exatamente 100 acessórios combináveis."""
     itens = list(ACESSORIOS_BASE)
     for idx in range(100 - len(ACESSORIOS_BASE)):
         emoji = EMOJIS_EXTRAS[idx % len(EMOJIS_EXTRAS)]
@@ -146,13 +146,12 @@ CHAVES_ACESSORIOS_VALIDAS = {chave for chave, _ in LISTA_ACESSORIOS}
 
 
 def carregar_armazenamento() -> dict:
-    """Armazenamento -> Memória: carrega recorde, última pontuação e preferências."""
     padrao = {
         "recorde": 0,
         "ultima_pontuacao": 0,
         "nome": "Cobrinha",
         "musica_id": "oqcsente",
-        "volume": 60,
+        "volume": 80,
         "paleta": "Arco-Íris Vibrante",
         "cor_cabeca": "#f472b6",
         "cor_corpo": "#38bdf8",
@@ -203,7 +202,6 @@ def carregar_armazenamento() -> dict:
 
 
 def salvar_armazenamento(dados: dict) -> None:
-    """Memória -> Armazenamento: grava dados persistentes em disco."""
     ARQUIVO_ARMAZENAMENTO.write_text(
         json.dumps(dados, ensure_ascii=False, indent=2),
         encoding="utf-8",
@@ -221,6 +219,12 @@ if "musica_id" not in st.session_state:
 
 if "volume_musica" not in st.session_state:
     st.session_state.volume_musica = st.session_state.storage["volume"]
+
+if "audio_custom_data_url" not in st.session_state:
+    st.session_state.audio_custom_data_url = ""
+
+if "audio_custom_nome" not in st.session_state:
+    st.session_state.audio_custom_nome = ""
 
 for campo in ["paleta", "cor_cabeca", "cor_corpo", "cor_detalhe", "cor_brilho", "padrao_pintura"]:
     if campo not in st.session_state:
@@ -268,11 +272,29 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Jogo 100% Offline, Música Local, Cores e 100 Acessórios")
+    st.subheader("Tela Inicial — Música Offline, Volume, Cores e 100 Acessórios")
+
+    arquivo_audio = st.file_uploader(
+        "Opcional: envie uma música salva no aparelho (.mp3, .wav, .ogg, .m4a) para tocar sem internet",
+        type=["mp3", "wav", "ogg", "m4a"],
+    )
+    if arquivo_audio is not None:
+        raw_bytes = arquivo_audio.getvalue()
+        mime = arquivo_audio.type or "audio/mpeg"
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
+        st.session_state.audio_custom_data_url = f"data:{mime};base64,{b64}"
+        st.session_state.audio_custom_nome = arquivo_audio.name
+        st.success(f"Música carregada: {arquivo_audio.name}")
+    elif st.session_state.audio_custom_nome:
+        st.info(f"Música carregada pronta: {st.session_state.audio_custom_nome}")
+        if st.button("Remover música enviada e usar batida do jogo"):
+            st.session_state.audio_custom_data_url = ""
+            st.session_state.audio_custom_nome = ""
+            st.rerun()
 
     ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
     musica_escolhida = st.selectbox(
-        "Escolha a trilha sonora offline",
+        "Ou escolha uma batida offline embutida",
         options=ids_musicas,
         format_func=lambda mid: MAPA_MUSICAS[mid]["titulo"],
         index=ids_musicas.index(st.session_state.musica_id),
@@ -404,6 +426,13 @@ else:
     bpm_musica = int(musica_cfg.get("bpm", 0))
     notas_musica_json = json.dumps(musica_cfg.get("notas", []))
 
+    usando_custom = bool(st.session_state.audio_custom_data_url)
+    titulo_exibido = (
+        f"🎵 {st.session_state.audio_custom_nome}"
+        if usando_custom
+        else musica_cfg["titulo"]
+    )
+
     template_html = """<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -428,19 +457,20 @@ else:
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 7px 12px;
+    padding: 8px 12px;
     margin-bottom: 6px;
     border-radius: 10px;
     background: #141418;
-    border: 1px solid #27272a;
+    border: 1px solid #3f3f46;
     font-size: 12px;
   }
   .faixa-nome {
-    flex: 1 1 200px;
+    flex: 1 1 180px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     color: #e4e4e7;
+    font-weight: 600;
   }
   .controles-som {
     display: flex;
@@ -448,7 +478,7 @@ else:
     gap: 6px;
   }
   .btn-som {
-    padding: 4px 9px;
+    padding: 5px 10px;
     border-radius: 7px;
     border: 1px solid #3f3f46;
     background: #27272a;
@@ -457,6 +487,11 @@ else:
     font-weight: 700;
     cursor: pointer;
     touch-action: manipulation;
+  }
+  .btn-tocar {
+    border-color: #22c55e;
+    background: #14532d;
+    color: #dcfce7;
   }
   .btn-som.ativo {
     border-color: #facc15;
@@ -682,7 +717,7 @@ else:
   <div class="barra-som">
     <span class="faixa-nome" id="label-musica">__TITULO_MUSICA__</span>
     <div class="controles-som">
-      <button class="btn-som" id="btn-playpause" type="button">▶/⏸</button>
+      <button class="btn-som btn-tocar" id="btn-playpause" type="button">▶ Tocar</button>
       <button class="btn-som" id="btn-vol-menos" type="button">🔉 -</button>
       <input class="slider-vol" id="slider-vol" type="range" min="0" max="100" step="5" value="__VOLUME_INICIAL__" />
       <button class="btn-som" id="btn-vol-mais" type="button">🔊 +</button>
@@ -690,6 +725,8 @@ else:
       <button class="btn-som" id="btn-mudo" type="button">🔇</button>
     </div>
   </div>
+
+  <audio id="audio-local" loop preload="auto"></audio>
 
   <div class="hud">
     <span>Jogador: <strong id="hud-nome">Cobrinha</strong></span>
@@ -714,7 +751,7 @@ else:
     </div>
   </div>
 
-  <div class="aviso-bau" id="aviso-bau">Abra baús (📦) para ganhar bolinhas ou guardar poderes (1, 2 ou 3)!</div>
+  <div class="aviso-bau" id="aviso-bau">Toque na tela ou clique em "▶ Tocar" para iniciar o som!</div>
 
   <div class="wrapper">
     <canvas id="campo" width="640" height="640"></canvas>
@@ -761,6 +798,7 @@ else:
   const sliderVol = document.getElementById("slider-vol");
   const labelVol = document.getElementById("label-vol");
   const btnMudo = document.getElementById("btn-mudo");
+  const audioLocal = document.getElementById("audio-local");
 
   const btnP1 = document.getElementById("btn-p1");
   const btnP2 = document.getElementById("btn-p2");
@@ -779,72 +817,87 @@ else:
   const COR_BRILHO = "__COR_BRILHO__";
   const PADRAO_PINTURA = "__PADRAO_PINTURA__";
   const ACESSORIOS = new Set(__ACESSORIOS__);
-  const VOLUME_INICIAL = Number("__VOLUME_INICIAL__") || 60;
+  const VOLUME_INICIAL = Number("__VOLUME_INICIAL__") || 80;
   const BPM_MUSICA = Number("__BPM_MUSICA__") || 0;
   const NOTAS_MUSICA = __NOTAS_MUSICA__;
+  const AUDIO_CUSTOM_URL = "__AUDIO_CUSTOM_URL__";
 
-  // Sintetizador Offline (Web Audio API - sem internet)
+  // Sistema de Áudio Offline (Arquivo Local OU Sintetizador Web Audio)
   let audioCtx = null;
   let masterGain = null;
   let timerBatida = null;
   let passoAudio = 0;
   let volumeAtual = Math.max(0, Math.min(100, VOLUME_INICIAL));
   let mudoAtivo = false;
-  let musicaPausada = false;
+  let musicaTocando = false;
 
-  function garantirAudioCtx() {
-    if (BPM_MUSICA <= 0 || NOTAS_MUSICA.length === 0) return;
-    if (!audioCtx) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioCtx = new Ctx();
-      masterGain = audioCtx.createGain();
-      masterGain.connect(audioCtx.destination);
-      aplicarVolumeOffline();
-    }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
+  const temAudioCustom = AUDIO_CUSTOM_URL.length > 0;
+  const temBatidaSint = !temAudioCustom && BPM_MUSICA > 0 && NOTAS_MUSICA.length > 0;
+  const temQualquerSom = temAudioCustom || temBatidaSint;
+
+  if (temAudioCustom) {
+    audioLocal.src = AUDIO_CUSTOM_URL;
   }
 
-  function aplicarVolumeOffline() {
+  function atualizarBotaoPlayUi() {
+    if (!temQualquerSom) {
+      btnPlayPause.textContent = "Sem som";
+      btnPlayPause.disabled = true;
+      btnVolMenos.disabled = true;
+      btnVolMais.disabled = true;
+      btnMudo.disabled = true;
+      sliderVol.disabled = true;
+      return;
+    }
+    btnPlayPause.textContent = musicaTocando ? "⏸ Pausar" : "▶ Tocar";
+  }
+
+  function aplicarVolumeGeral() {
     sliderVol.value = String(volumeAtual);
     labelVol.textContent = mudoAtivo ? "0%" : `${volumeAtual}%`;
     btnMudo.className = mudoAtivo || volumeAtual === 0 ? "btn-som ativo" : "btn-som";
+
+    const nivel = mudoAtivo ? 0 : volumeAtual / 100;
+
+    if (temAudioCustom) {
+      audioLocal.muted = mudoAtivo;
+      audioLocal.volume = nivel;
+    }
+
     if (masterGain && audioCtx) {
-      const ganho = (mudoAtivo || musicaPausada) ? 0 : (volumeAtual / 100) * 0.35;
-      masterGain.gain.setTargetAtTime(ganho, audioCtx.currentTime, 0.02);
+      const ganho = (mudoAtivo || !musicaTocando) ? 0 : nivel * 0.9;
+      masterGain.gain.setValueAtTime(ganho, audioCtx.currentTime);
     }
   }
 
-  function tocarPassoOffline() {
-    if (!audioCtx || !masterGain || musicaPausada || mudoAtivo || volumeAtual === 0) return;
-    if (audioCtx.state === "suspended") return;
+  function tocarPassoSint() {
+    if (!temBatidaSint || !audioCtx || !masterGain || !musicaTocando || mudoAtivo || volumeAtual === 0) return;
+    if (audioCtx.state !== "running") return;
 
     const agora = audioCtx.currentTime;
     const freq = NOTAS_MUSICA[passoAudio % NOTAS_MUSICA.length];
 
-    // Melodia / grave
+    // Melodia principal
     const osc = audioCtx.createOscillator();
     const env = audioCtx.createGain();
-    osc.type = passoAudio % 2 === 0 ? "triangle" : "sine";
+    osc.type = "sawtooth";
     osc.frequency.setValueAtTime(freq, agora);
     env.gain.setValueAtTime(0.001, agora);
-    env.gain.exponentialRampToValueAtTime(0.32, agora + 0.02);
-    env.gain.exponentialRampToValueAtTime(0.001, agora + 0.24);
+    env.gain.exponentialRampToValueAtTime(0.35, agora + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.001, agora + 0.22);
     osc.connect(env);
     env.connect(masterGain);
     osc.start(agora);
-    osc.stop(agora + 0.25);
+    osc.stop(agora + 0.23);
 
-    // Batida grave nos tempos fortes
+    // Tamborzão / grave forte
     if (passoAudio % 2 === 0) {
       const kick = audioCtx.createOscillator();
       const kEnv = audioCtx.createGain();
       kick.type = "sine";
-      kick.frequency.setValueAtTime(125, agora);
-      kick.frequency.exponentialRampToValueAtTime(42, agora + 0.14);
-      kEnv.gain.setValueAtTime(0.55, agora);
+      kick.frequency.setValueAtTime(140, agora);
+      kick.frequency.exponentialRampToValueAtTime(45, agora + 0.14);
+      kEnv.gain.setValueAtTime(0.85, agora);
       kEnv.gain.exponentialRampToValueAtTime(0.001, agora + 0.15);
       kick.connect(kEnv);
       kEnv.connect(masterGain);
@@ -855,20 +908,58 @@ else:
     passoAudio += 1;
   }
 
-  function iniciarLoopMusicalOffline() {
-    if (BPM_MUSICA <= 0 || NOTAS_MUSICA.length === 0) {
-      btnPlayPause.disabled = true;
-      btnVolMenos.disabled = true;
-      btnVolMais.disabled = true;
-      btnMudo.disabled = true;
-      sliderVol.disabled = true;
+  function iniciarSomAgora() {
+    if (!temQualquerSom) return;
+
+    if (temAudioCustom) {
+      musicaTocando = true;
+      aplicarVolumeGeral();
+      audioLocal.play().then(() => {
+        atualizarBotaoPlayUi();
+      }).catch(() => {
+        musicaTocando = false;
+        atualizarBotaoPlayUi();
+      });
       return;
     }
-    const intervaloMs = Math.max(120, Math.round((60 / BPM_MUSICA / 2) * 1000));
-    timerBatida = setInterval(tocarPassoOffline, intervaloMs);
+
+    if (temBatidaSint) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        masterGain = audioCtx.createGain();
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      musicaTocando = true;
+      aplicarVolumeGeral();
+      atualizarBotaoPlayUi();
+
+      if (!timerBatida) {
+        const intervaloMs = Math.max(120, Math.round((60 / BPM_MUSICA / 2) * 1000));
+        tocarPassoSint();
+        timerBatida = setInterval(tocarPassoSint, intervaloMs);
+      }
+    }
+  }
+
+  function pausarSomAgora() {
+    musicaTocando = false;
+    if (temAudioCustom) {
+      audioLocal.pause();
+    }
+    aplicarVolumeGeral();
+    atualizarBotaoPlayUi();
   }
 
   function pararLoopMusicalOffline() {
+    musicaTocando = false;
+    if (temAudioCustom) {
+      audioLocal.pause();
+    }
     if (timerBatida) {
       clearInterval(timerBatida);
       timerBatida = null;
@@ -880,25 +971,34 @@ else:
   }
 
   function alterarVolume(delta) {
-    garantirAudioCtx();
     mudoAtivo = false;
     volumeAtual = Math.max(0, Math.min(100, volumeAtual + delta));
-    aplicarVolumeOffline();
+    if (!musicaTocando && temQualquerSom) {
+      iniciarSomAgora();
+    } else {
+      aplicarVolumeGeral();
+    }
   }
 
   function alternarMudo() {
-    garantirAudioCtx();
     mudoAtivo = !mudoAtivo;
     if (!mudoAtivo && volumeAtual === 0) {
-      volumeAtual = 40;
+      volumeAtual = 50;
     }
-    aplicarVolumeOffline();
+    if (!musicaTocando && temQualquerSom) {
+      iniciarSomAgora();
+    } else {
+      aplicarVolumeGeral();
+    }
   }
 
   function alternarPlayPause() {
-    garantirAudioCtx();
-    musicaPausada = !musicaPausada;
-    aplicarVolumeOffline();
+    if (!temQualquerSom) return;
+    if (musicaTocando) {
+      pausarSomAgora();
+    } else {
+      iniciarSomAgora();
+    }
   }
 
   btnVolMenos.addEventListener("click", () => alterarVolume(-10));
@@ -907,19 +1007,28 @@ else:
   btnPlayPause.addEventListener("click", alternarPlayPause);
 
   sliderVol.addEventListener("input", (e) => {
-    garantirAudioCtx();
     mudoAtivo = false;
     volumeAtual = Math.max(0, Math.min(100, Number(e.target.value) || 0));
-    aplicarVolumeOffline();
+    if (!musicaTocando && temQualquerSom) {
+      iniciarSomAgora();
+    } else {
+      aplicarVolumeGeral();
+    }
   });
 
-  // Desbloqueia o áudio local na primeira interação do jogador
-  ["pointerdown", "keydown", "touchstart"].forEach((evName) => {
-    window.addEventListener(evName, garantirAudioCtx, { once: true, passive: true });
-  });
+  // Tenta iniciar na abertura e garante no primeiro clique/toque/tecla dentro do jogo
+  iniciarSomAgora();
+  function desbloquearNoPrimeiroGesto() {
+    if (!musicaTocando && temQualquerSom) {
+      iniciarSomAgora();
+    }
+  }
+  canvas.addEventListener("pointerdown", desbloquearNoPrimeiroGesto, { passive: true });
+  canvas.addEventListener("touchstart", desbloquearNoPrimeiroGesto, { passive: true });
+  window.addEventListener("keydown", desbloquearNoPrimeiroGesto, { passive: true });
 
-  aplicarVolumeOffline();
-  iniciarLoopMusicalOffline();
+  aplicarVolumeGeral();
+  atualizarBotaoPlayUi();
 
   const PALETA_ARCO_IRIS = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a855f7"];
   const CORES_FRUTAS = ["#ff5555", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#c77dff", "#80ed99"];
@@ -1214,11 +1323,13 @@ else:
 
   mobTurbo.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    desbloquearNoPrimeiroGesto();
     turboAlternadoMobile = !turboAlternadoMobile;
     atualizarHud();
   }, { passive: false });
 
   mobTurbo.addEventListener("click", () => {
+    desbloquearNoPrimeiroGesto();
     turboAlternadoMobile = !turboAlternadoMobile;
     atualizarHud();
   });
@@ -1247,6 +1358,7 @@ else:
 
   joystickBase.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    desbloquearNoPrimeiroGesto();
     if (e.touches.length > 0) {
       atualizarJoystick(e.touches[0].clientX, e.touches[0].clientY);
     }
@@ -2214,7 +2326,7 @@ else:
 
     nome_escapado = nome_seguro.replace("\\", "\\\\").replace('"', '\\"')
     titulo_musica_escapado = (
-        musica_cfg["titulo"]
+        titulo_exibido
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
@@ -2234,6 +2346,7 @@ else:
         .replace("__TITULO_MUSICA__", titulo_musica_escapado)
         .replace("__BPM_MUSICA__", str(bpm_musica))
         .replace("__NOTAS_MUSICA__", notas_musica_json)
+        .replace("__AUDIO_CUSTOM_URL__", st.session_state.audio_custom_data_url)
     )
 
     components.html(jogo_html, height=820)
