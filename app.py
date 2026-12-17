@@ -31,6 +31,20 @@ MUSICAS_DISPONIVEIS = [
         "bpm": 82,
         "notas": [130.81, 164.81, 196.00, 246.94, 220.00, 196.00, 164.81, 146.83],
     },
+    {
+        "id": "sick_youth_extended_yt",
+        "titulo": "🌐 SICKO LIL TRACY - SICK YOUTH (PROD. HORSE HEAD ) (EXTENDED) (Com internet)",
+        "youtube_id": "K74uDVYs1OU",
+        "bpm": 124,
+        "notas": [110.00, 130.81, 146.83, 164.81, 196.00, 164.81, 146.83, 130.81],
+    },
+    {
+        "id": "sick_youth_extended_offline",
+        "titulo": "💾 SICKO LIL TRACY - SICK YOUTH (PROD. HORSE HEAD ) (EXTENDED) (Batida Offline)",
+        "youtube_id": "",
+        "bpm": 124,
+        "notas": [110.00, 130.81, 146.83, 164.81, 196.00, 164.81, 146.83, 130.81],
+    },
 ]
 
 MAPA_MUSICAS = {m["id"]: m for m in MUSICAS_DISPONIVEIS}
@@ -614,29 +628,29 @@ def renderizar_previa_cores_mesmo_tamanho(
     ctx.restore();
   }
 
-  function desenharCobrinhaParada() {
+  function desenharCobrinhaRetaParada() {
     desenharGradeHexagonalParada();
 
     const cx = canvas.width / 2;
     const cy = canvas.height / 2;
-    const cabX = cx + 36;
+    const comprimentoTotal = (QTD_NOS - 1) * PASSO_NO;
+    const cabX = cx + comprimentoTotal / 2;
     const cabY = cy;
     const angulo = 0;
 
     const nos = [];
     for (let i = 0; i < QTD_NOS; i++) {
       const dist = i * PASSO_NO;
-      const onda = Math.sin(i * 0.34) * 14;
-      const px = cabX - Math.cos(angulo) * dist - Math.sin(angulo) * onda;
-      const py = cabY - Math.sin(angulo) * dist + Math.cos(angulo) * onda;
+      const px = cabX - dist;
+      const py = cabY;
       nos.push({ x: px, y: py });
     }
 
     if (ACESSORIOS.has("rastro")) {
       for (let i = 1; i <= 10; i++) {
         const frac = i / 10;
-        const rx = cabX - Math.cos(angulo) * (i * 8);
-        const ry = cabY - Math.sin(angulo) * (i * 8);
+        const rx = cabX - i * 8;
+        const ry = cabY;
         ctx.beginPath();
         ctx.arc(rx, ry, RAIO_NO * 0.55 * frac, 0, Math.PI * 2);
         ctx.fillStyle = i % 2 === 0 ? COR_CABECA : COR_DETALHE;
@@ -708,7 +722,7 @@ def renderizar_previa_cores_mesmo_tamanho(
     ctx.restore();
   }
 
-  desenharCobrinhaParada();
+  desenharCobrinhaRetaParada();
 })();
 </script>
 </body>
@@ -790,7 +804,7 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Amostra Parada da Cobrinha (Mesmo Tamanho do Jogo), Músicas e Categorias de Acessórios")
+    st.subheader("Tela Inicial — Amostra Reta e Parada, Músicas e Categorias de Acessórios")
 
     ids_musicas = [m["id"] for m in MUSICAS_DISPONIVEIS]
     musica_escolhida = st.selectbox(
@@ -903,7 +917,7 @@ if st.session_state.na_tela_inicial:
     )
     st.session_state.padrao_pintura = padrao_escolhido
 
-    st.markdown("**Amostra parada de como vai ficar a cobrinha (mesmo tamanho do campo de jogo):**")
+    st.markdown("**Amostra reta e parada de como vai ficar a cobrinha (mesmo tamanho do campo de jogo):**")
     renderizar_previa_cores_mesmo_tamanho(
         nome_cobra=st.session_state.nome_cobra,
         cor_cabeca=st.session_state.cor_cabeca,
