@@ -4,7 +4,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Customização Extrema", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - 100 Acessórios", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -44,7 +44,7 @@ PADROES_PINTURA = {
     "galaxia": "Galáxia Estrelada",
 }
 
-LISTA_ACESSORIOS = [
+ACESSORIOS_BASE = [
     ("coroa", "👑 Coroa"),
     ("cartola", "🎩 Cartola"),
     ("bone", "🧢 Boné"),
@@ -67,12 +67,43 @@ LISTA_ACESSORIOS = [
     ("aura", "⚡ Aura"),
 ]
 
+EMOJIS_EXTRAS = [
+    "🔥", "❄️", "💎", "🌟", "🍀", "🌙", "☀️", "🪐", "👾", "🤖",
+    "🐲", "🦊", "🐺", "🦁", "🐯", "🐼", "🐨", "🐸", "🐙", "🦋",
+    "🌸", "🌻", "🍄", "🌵", "🍉", "🍓", "🍒", "🍍", "🍩", "🍭",
+    "🎂", "🎈", "🎉", "🏅", "🏆", "🎯", "🔮", "🧿", "🪄", "⚔️",
+]
+
+NOMES_EXTRAS = [
+    "Chama", "Gelo", "Cristal", "Estrela", "Trevo", "Lua", "Sol", "Cosmos", "Pixel", "Cyber",
+    "Dragão", "Raposa", "Lobo", "Leão", "Tigre", "Panda", "Coala", "Sapo", "Polvo", "Borboleta",
+    "Flor", "Girassol", "Cogumelo", "Cacto", "Melancia", "Morango", "Cereja", "Abacaxi", "Rosquinha", "Pirulito",
+    "Festa", "Balão", "Confete", "Medalha", "Troféu", "Alvo", "Prisma", "Amuleto", "Magia", "Lâmina",
+]
+
+
+def construir_100_acessorios() -> list[tuple[str, str]]:
+    """Retorna exatamente 100 acessórios combináveis."""
+    itens = list(ACESSORIOS_BASE)
+    for idx in range(100 - len(ACESSORIOS_BASE)):
+        emoji = EMOJIS_EXTRAS[idx % len(EMOJIS_EXTRAS)]
+        nome = NOMES_EXTRAS[idx % len(NOMES_EXTRAS)]
+        ciclo = (idx // len(EMOJIS_EXTRAS)) + 1
+        rotulo = f"{emoji} {nome} v{ciclo}" if ciclo > 1 else f"{emoji} {nome}"
+        itens.append((f"ac_{idx + 1:02d}", rotulo))
+    return itens[:100]
+
+
+LISTA_ACESSORIOS = construir_100_acessorios()
+CHAVES_ACESSORIOS_VALIDAS = {chave for chave, _ in LISTA_ACESSORIOS}
+
 
 def carregar_armazenamento() -> dict:
     """Armazenamento -> Memória: carrega recorde, última pontuação e preferências."""
     padrao = {
         "recorde": 0,
         "ultima_pontuacao": 0,
+        "nome": "Cobrinha",
         "paleta": "Arco-Íris Vibrante",
         "cor_cabeca": "#f472b6",
         "cor_corpo": "#38bdf8",
@@ -94,16 +125,19 @@ def carregar_armazenamento() -> dict:
         acessorios_salvos = dados.get("acessorios", padrao["acessorios"])
         if not isinstance(acessorios_salvos, list):
             acessorios_salvos = padrao["acessorios"]
+        acessorios_filtrados = [a for a in acessorios_salvos if a in CHAVES_ACESSORIOS_VALIDAS]
+        nome_salvo = str(dados.get("nome", padrao["nome"])).strip()[:24] or padrao["nome"]
         return {
             "recorde": int(dados.get("recorde", 0)),
             "ultima_pontuacao": int(dados.get("ultima_pontuacao", 0)),
+            "nome": nome_salvo,
             "paleta": paleta_salva,
             "cor_cabeca": str(dados.get("cor_cabeca", padrao["cor_cabeca"])),
             "cor_corpo": str(dados.get("cor_corpo", padrao["cor_corpo"])),
             "cor_detalhe": str(dados.get("cor_detalhe", padrao["cor_detalhe"])),
             "cor_brilho": str(dados.get("cor_brilho", padrao["cor_brilho"])),
             "padrao_pintura": padrao_salvo,
-            "acessorios": acessorios_salvos,
+            "acessorios": acessorios_filtrados,
         }
     except (json.JSONDecodeError, OSError, ValueError):
         return padrao
@@ -119,6 +153,9 @@ def salvar_armazenamento(dados: dict) -> None:
 
 if "storage" not in st.session_state:
     st.session_state.storage = carregar_armazenamento()
+
+if "nome_cobra" not in st.session_state:
+    st.session_state.nome_cobra = st.session_state.storage["nome"]
 
 for campo in ["paleta", "cor_cabeca", "cor_corpo", "cor_detalhe", "cor_brilho", "padrao_pintura"]:
     if campo not in st.session_state:
@@ -142,6 +179,9 @@ def cor_aleatoria_hex() -> str:
 
 
 def salvar_preferencias() -> None:
+    nome_limpo = (st.session_state.nome_cobra or "").strip()[:24] or "Cobrinha"
+    st.session_state.nome_cobra = nome_limpo
+    st.session_state.storage["nome"] = nome_limpo
     st.session_state.storage["paleta"] = st.session_state.paleta
     st.session_state.storage["cor_cabeca"] = st.session_state.cor_cabeca
     st.session_state.storage["cor_corpo"] = st.session_state.cor_corpo
@@ -161,7 +201,15 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Milhões de Cores e Acessórios")
+    st.subheader("Tela Inicial — Nome, Cores e 100 Acessórios")
+
+    nome_digitado = st.text_input(
+        "Escolha o nome da sua cobrinha",
+        value=st.session_state.nome_cobra,
+        max_chars=24,
+        placeholder="Ex.: Relâmpago, Nebulosa, Mestre...",
+    )
+    st.session_state.nome_cobra = nome_digitado
 
     col_pal, col_rand = st.columns([3, 1])
     with col_pal:
@@ -192,7 +240,7 @@ if st.session_state.na_tela_inicial:
             st.session_state.cor_detalhe = cor_aleatoria_hex()
             st.session_state.cor_brilho = cor_aleatoria_hex()
             st.session_state.padrao_pintura = random.choice(list(PADROES_PINTURA.keys()))
-            qtd_sorteada = random.randint(2, 6)
+            qtd_sorteada = random.randint(2, 8)
             st.session_state.acessorios_selecionados = random.sample(
                 [item[0] for item in LISTA_ACESSORIOS],
                 k=qtd_sorteada,
@@ -230,23 +278,24 @@ if st.session_state.na_tela_inicial:
     )
     st.session_state.padrao_pintura = padrao_escolhido
 
-    st.write("Acessórios (combine quantos quiser — 20 opções):")
+    st.write(f"Acessórios combináveis (100 disponíveis — {len(st.session_state.acessorios_selecionados)} selecionados):")
     acessorios_atuais = set(st.session_state.acessorios_selecionados)
     novos_acessorios = []
 
-    for i in range(0, len(LISTA_ACESSORIOS), 4):
-        cols = st.columns(4)
-        for j in range(4):
-            if i + j < len(LISTA_ACESSORIOS):
-                chave_ac, label_ac = LISTA_ACESSORIOS[i + j]
-                with cols[j]:
-                    marcado = st.checkbox(
-                        label_ac,
-                        value=chave_ac in acessorios_atuais,
-                        key=f"chk_ac_{chave_ac}",
-                    )
-                    if marcado:
-                        novos_acessorios.append(chave_ac)
+    with st.expander("Abrir catálogo completo de 100 acessórios", expanded=True):
+        for i in range(0, len(LISTA_ACESSORIOS), 4):
+            cols = st.columns(4)
+            for j in range(4):
+                if i + j < len(LISTA_ACESSORIOS):
+                    chave_ac, label_ac = LISTA_ACESSORIOS[i + j]
+                    with cols[j]:
+                        marcado = st.checkbox(
+                            label_ac,
+                            value=chave_ac in acessorios_atuais,
+                            key=f"chk_ac_{chave_ac}",
+                        )
+                        if marcado:
+                            novos_acessorios.append(chave_ac)
 
     st.session_state.acessorios_selecionados = novos_acessorios
 
@@ -263,6 +312,7 @@ if st.session_state.na_tela_inicial:
         st.rerun()
 
 else:
+    nome_seguro = (st.session_state.nome_cobra or "Cobrinha").strip()[:24] or "Cobrinha"
     acessorios_json = json.dumps(st.session_state.acessorios_selecionados)
 
     template_html = """<!DOCTYPE html>
@@ -488,6 +538,7 @@ else:
 </head>
 <body>
   <div class="hud">
+    <span>Jogador: <strong id="hud-nome">Cobrinha</strong></span>
     <span>Placar: <strong id="hud-placar">0</strong></span>
     <span>Tamanho: <strong id="hud-tam">14</strong></span>
     <span>Turbo: <strong id="hud-turbo">OFF</strong></span>
@@ -543,6 +594,7 @@ else:
   // Partida __PARTIDA_ID__
   const canvas = document.getElementById("campo");
   const ctx = canvas.getContext("2d");
+  const hudNome = document.getElementById("hud-nome");
   const hudPlacar = document.getElementById("hud-placar");
   const hudTam = document.getElementById("hud-tam");
   const hudTurbo = document.getElementById("hud-turbo");
@@ -559,6 +611,7 @@ else:
   const joystickBase = document.getElementById("joystick-base");
   const joystickKnob = document.getElementById("joystick-knob");
 
+  const NOME_COBRA = "__NOME_COBRA__";
   const COR_CABECA = "__COR_CABECA__";
   const COR_CORPO = "__COR_CORPO__";
   const COR_DETALHE = "__COR_DETALHE__";
@@ -812,6 +865,7 @@ else:
   function atualizarHud(agoraMs = performance.now()) {
     const turboLigado = turboAtivo || turboAlternadoMobile;
     const podeTurbo = turboLigado && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
+    hudNome.textContent = NOME_COBRA;
     hudPlacar.textContent = String(placar);
     hudTam.textContent = String(jogador.nos.length);
     hudTurbo.textContent = podeTurbo ? "ON" : "OFF";
@@ -1675,6 +1729,14 @@ else:
 
     if (ehJogador) {
       desenharAcessorios(cabTela, cobra.angulo);
+      ctx.save();
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f8fafc";
+      ctx.shadowColor = "#09090b";
+      ctx.shadowBlur = 6;
+      ctx.fillText(NOME_COBRA, cabTela.x, cabTela.y - RAIO_NO - 16);
+      ctx.restore();
     }
 
     ctx.restore();
@@ -1839,8 +1901,11 @@ else:
 </body>
 </html>"""
 
+    nome_escapado = nome_seguro.replace("\\", "\\\\").replace('"', '\\"')
+
     jogo_html = (
         template_html.replace("__PARTIDA_ID__", str(st.session_state.partida_id))
+        .replace("__NOME_COBRA__", nome_escapado)
         .replace("__COR_CABECA__", st.session_state.cor_cabeca)
         .replace("__COR_CORPO__", st.session_state.cor_corpo)
         .replace("__COR_DETALHE__", st.session_state.cor_detalhe)
