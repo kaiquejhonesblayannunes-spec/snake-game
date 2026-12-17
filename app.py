@@ -3,7 +3,7 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Baús e Poderes", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Poderes por Tecla", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
@@ -140,7 +140,7 @@ if st.session_state.na_tela_inicial:
 
     st.caption(
         "Controles: Mova o mouse ou use Setas / WASD; clique esquerdo = TURBO. "
-        "Abra baús pelo mapa para ganhar bolinhas de tamanho, Ímã, Luneta ou Indestrutível."
+        "Abra baús para ganhar bolinhas ou guardar poderes (1 = Ímã, 2 = Luneta, 3 = Indestrutível)."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -159,6 +159,7 @@ else:
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -178,7 +179,7 @@ else:
     gap: 8px;
     align-items: center;
     padding: 8px 14px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     border-radius: 10px;
     background: #18181b;
     border: 1px solid #27272a;
@@ -188,9 +189,53 @@ else:
     color: #facc15;
     font-weight: 700;
   }
-  .poder-ativo {
-    color: #38bdf8;
+  .barra-poderes {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #141418;
+    border: 1px solid #27272a;
+  }
+  .slot-poder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 82px;
+  }
+  .tecla-acima {
+    font-size: 11px;
     font-weight: 700;
+    color: #facc15;
+    background: #27272a;
+    padding: 1px 7px;
+    border-radius: 5px;
+    border: 1px solid #3f3f46;
+  }
+  .btn-poder {
+    width: 100%;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid #3f3f46;
+    background: #27272a;
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-poder.ativo {
+    border-color: #38bdf8;
+    background: #0c4a6e;
+    color: #e0f2fe;
+  }
+  .btn-poder:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
   .aviso-bau {
     width: 100%;
@@ -221,6 +266,43 @@ else:
     cursor: crosshair;
     touch-action: none;
   }
+  /* Botões no canto da tela para ativar poderes no celular */
+  .controles-celular {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 5;
+  }
+  .btn-mobile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 58px;
+    padding: 5px 7px;
+    border-radius: 10px;
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    background: rgba(15, 16, 22, 0.86);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-mobile .num-mobile {
+    font-size: 10px;
+    color: #facc15;
+  }
+  .btn-mobile.ativo {
+    border-color: #38bdf8;
+    background: rgba(12, 74, 110, 0.92);
+  }
+  .btn-mobile:disabled {
+    opacity: 0.38;
+  }
   .dica {
     margin-top: 8px;
     font-size: 12px;
@@ -234,16 +316,47 @@ else:
     <span>Placar: <strong id="hud-placar">0</strong></span>
     <span>Tamanho: <strong id="hud-tam">14</strong></span>
     <span>Turbo: <strong id="hud-turbo">OFF</strong></span>
-    <span>Poderes: <strong id="hud-poderes">Nenhum</strong></span>
     <span>Baús: <strong id="hud-baus">10</strong></span>
   </div>
 
-  <div class="aviso-bau" id="aviso-bau">Explore o mapa em busca de baús (📦) para ganhar bolinhas ou poderes!</div>
+  <!-- Barra de poderes com número indicativo acima de cada poder -->
+  <div class="barra-poderes" aria-label="Poderes">
+    <div class="slot-poder">
+      <span class="tecla-acima">1</span>
+      <button class="btn-poder" id="btn-p1" type="button">🧲 Ímã (0)</button>
+    </div>
+    <div class="slot-poder">
+      <span class="tecla-acima">2</span>
+      <button class="btn-poder" id="btn-p2" type="button">🔭 Luneta (0)</button>
+    </div>
+    <div class="slot-poder">
+      <span class="tecla-acima">3</span>
+      <button class="btn-poder" id="btn-p3" type="button">🛡️ Invenc. (0)</button>
+    </div>
+  </div>
+
+  <div class="aviso-bau" id="aviso-bau">Abra baús (📦) para ganhar bolinhas ou guardar poderes (1, 2 ou 3)!</div>
 
   <div class="wrapper">
     <canvas id="campo" width="640" height="640"></canvas>
+
+    <!-- Canto inferior esquerdo para ativação rápida no celular -->
+    <div class="controles-celular" aria-label="Poderes no celular">
+      <button class="btn-mobile" id="mob-p1" type="button">
+        <span class="num-mobile">1</span>
+        <span>🧲</span>
+      </button>
+      <button class="btn-mobile" id="mob-p2" type="button">
+        <span class="num-mobile">2</span>
+        <span>🔭</span>
+      </button>
+      <button class="btn-mobile" id="mob-p3" type="button">
+        <span class="num-mobile">3</span>
+        <span>🛡️</span>
+      </button>
+    </div>
   </div>
-  <div class="dica">Clique esquerdo = TURBO | Mouse ou Setas/WASD = direção | Baús dão bolinhas, 🧲 Ímã, 🔭 Luneta ou 🛡️ Indestrutível</div>
+  <div class="dica">PC: teclas 1, 2 e 3 ativam poderes | Celular: botões no canto | Mouse/Setas/WASD = mover | Clique esq. = TURBO</div>
 
 <script>
 (() => {
@@ -253,9 +366,15 @@ else:
   const hudPlacar = document.getElementById("hud-placar");
   const hudTam = document.getElementById("hud-tam");
   const hudTurbo = document.getElementById("hud-turbo");
-  const hudPoderes = document.getElementById("hud-poderes");
   const hudBaus = document.getElementById("hud-baus");
   const avisoBau = document.getElementById("aviso-bau");
+
+  const btnP1 = document.getElementById("btn-p1");
+  const btnP2 = document.getElementById("btn-p2");
+  const btnP3 = document.getElementById("btn-p3");
+  const mobP1 = document.getElementById("mob-p1");
+  const mobP2 = document.getElementById("mob-p2");
+  const mobP3 = document.getElementById("mob-p3");
 
   const COR_CABECA = "__COR_CABECA__";
   const COR_CORPO = "__COR_CORPO__";
@@ -286,7 +405,7 @@ else:
   const QTD_BOTS = 12;
   const QTD_ORBES = 190;
   const QTD_BAUS = 10;
-  const DURACAO_PODER_MS = 9000; // 9 segundos por poder obtido no baú
+  const DURACAO_PODER_MS = 9000;
 
   let jogador = null;
   let bots = [];
@@ -302,7 +421,12 @@ else:
   let encerrado = false;
   let animId = null;
 
-  // Poderes ativos (timestamps em ms)
+  // Cargas guardadas (1: ímã, 2: luneta, 3: indestrutível) e tempo ativo
+  let estoquePoderes = {
+    ima: 1,
+    luneta: 1,
+    indestrutivel: 1
+  };
   let poderesAte = {
     ima: 0,
     luneta: 0,
@@ -398,18 +522,57 @@ else:
     return criarCobra(x, y, ang, tam, vel, estilo);
   }
 
-  function formatarPoderesAtivos(agoraMs) {
-    const ativos = [];
-    if (poderesAte.ima > agoraMs) {
-      ativos.push(`🧲 ${((poderesAte.ima - agoraMs) / 1000).toFixed(1)}s`);
+  function ativarPoder(slotNumero, agoraMs = performance.now()) {
+    if (encerrado) return;
+    let chave = null;
+    let nomeBonito = "";
+    if (slotNumero === 1) {
+      chave = "ima";
+      nomeBonito = "🧲 Ímã";
+    } else if (slotNumero === 2) {
+      chave = "luneta";
+      nomeBonito = "🔭 Luneta";
+    } else if (slotNumero === 3) {
+      chave = "indestrutivel";
+      nomeBonito = "🛡️ Indestrutível";
     }
-    if (poderesAte.luneta > agoraMs) {
-      ativos.push(`🔭 ${((poderesAte.luneta - agoraMs) / 1000).toFixed(1)}s`);
+    if (!chave) return;
+
+    if (estoquePoderes[chave] <= 0) {
+      avisoBau.textContent = `Sem carga de ${nomeBonito} no momento. Abra baús (📦) para ganhar mais!`;
+      return;
     }
-    if (poderesAte.indestrutivel > agoraMs) {
-      ativos.push(`🛡️ ${((poderesAte.indestrutivel - agoraMs) / 1000).toFixed(1)}s`);
-    }
-    return ativos.length > 0 ? ativos.join(" | ") : "Nenhum";
+
+    estoquePoderes[chave] -= 1;
+    poderesAte[chave] = Math.max(poderesAte[chave], agoraMs) + DURACAO_PODER_MS;
+    avisoBau.textContent = `${nomeBonito} ativado (tecla ${slotNumero})!`;
+    atualizarHud(agoraMs);
+  }
+
+  function atualizarBotoesPoder(agoraMs) {
+    const segIma = poderesAte.ima > agoraMs ? ` ${((poderesAte.ima - agoraMs) / 1000).toFixed(0)}s` : "";
+    const segLun = poderesAte.luneta > agoraMs ? ` ${((poderesAte.luneta - agoraMs) / 1000).toFixed(0)}s` : "";
+    const segInv = poderesAte.indestrutivel > agoraMs ? ` ${((poderesAte.indestrutivel - agoraMs) / 1000).toFixed(0)}s` : "";
+
+    btnP1.textContent = `🧲 Ímã (${estoquePoderes.ima})${segIma}`;
+    btnP2.textContent = `🔭 Luneta (${estoquePoderes.luneta})${segLun}`;
+    btnP3.textContent = `🛡️ Invenc. (${estoquePoderes.indestrutivel})${segInv}`;
+
+    btnP1.disabled = estoquePoderes.ima <= 0;
+    btnP2.disabled = estoquePoderes.luneta <= 0;
+    btnP3.disabled = estoquePoderes.indestrutivel <= 0;
+
+    btnP1.className = poderesAte.ima > agoraMs ? "btn-poder ativo" : "btn-poder";
+    btnP2.className = poderesAte.luneta > agoraMs ? "btn-poder ativo" : "btn-poder";
+    btnP3.className = poderesAte.indestrutivel > agoraMs ? "btn-poder ativo" : "btn-poder";
+
+    mobP1.disabled = estoquePoderes.ima <= 0;
+    mobP2.disabled = estoquePoderes.luneta <= 0;
+    mobP3.disabled = estoquePoderes.indestrutivel <= 0;
+
+    mobP1.className = poderesAte.ima > agoraMs ? "btn-mobile ativo" : "btn-mobile";
+    mobP2.className = poderesAte.luneta > agoraMs ? "btn-mobile ativo" : "btn-mobile";
+    mobP3.className = poderesAte.indestrutivel > agoraMs ? "btn-mobile ativo" : "btn-mobile";
   }
 
   function atualizarHud(agoraMs = performance.now()) {
@@ -418,15 +581,12 @@ else:
     hudTam.textContent = String(jogador.nos.length);
     hudTurbo.textContent = podeTurbo ? "ON" : "OFF";
     hudTurbo.className = podeTurbo ? "turbo-on" : "";
-    const textoPoderes = formatarPoderesAtivos(agoraMs);
-    hudPoderes.textContent = textoPoderes;
-    hudPoderes.className = textoPoderes !== "Nenhum" ? "poder-ativo" : "";
     hudBaus.textContent = String(baus.length);
+    atualizarBotoesPoder(agoraMs);
   }
 
   function abrirBau(bau, agoraMs) {
     const cab = jogador.nos[0];
-    // Sorteia entre: bolinhas de tamanho, poder Ímã, poder Luneta ou poder Indestrutível
     const opcoes = ["bolinhas", "ima", "luneta", "indestrutivel"];
     const sorteado = opcoes[Math.floor(Math.random() * opcoes.length)];
 
@@ -443,16 +603,23 @@ else:
       placar += 3;
       avisoBau.textContent = "📦 Baú aberto! Ganhou bolinhas de tamanho extras e +3 pontos!";
     } else if (sorteado === "ima") {
-      poderesAte.ima = Math.max(poderesAte.ima, agoraMs) + DURACAO_PODER_MS;
-      avisoBau.textContent = "📦 Baú aberto! Poder 🧲 ÍMÃ ativado: puxando as bolinhas para você!";
+      estoquePoderes.ima += 1;
+      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🧲 Ímã (use a tecla 1 ou botão no canto)!";
     } else if (sorteado === "luneta") {
-      poderesAte.luneta = Math.max(poderesAte.luneta, agoraMs) + DURACAO_PODER_MS;
-      avisoBau.textContent = "📦 Baú aberto! Poder 🔭 LUNETA ativado: setas mostram onde há baús!";
+      estoquePoderes.luneta += 1;
+      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🔭 Luneta (use a tecla 2 ou botão no canto)!";
     } else if (sorteado === "indestrutivel") {
-      poderesAte.indestrutivel = Math.max(poderesAte.indestrutivel, agoraMs) + DURACAO_PODER_MS;
-      avisoBau.textContent = "📦 Baú aberto! Poder 🛡️ INDESTRUTÍVEL ativado por alguns segundos!";
+      estoquePoderes.indestrutivel += 1;
+      avisoBau.textContent = "📦 Baú aberto! Ganhou +1 carga de 🛡️ Indestrutível (use a tecla 3 ou botão no canto)!";
     }
   }
+
+  btnP1.addEventListener("click", () => ativarPoder(1));
+  btnP2.addEventListener("click", () => ativarPoder(2));
+  btnP3.addEventListener("click", () => ativarPoder(3));
+  mobP1.addEventListener("click", () => ativarPoder(1));
+  mobP2.addEventListener("click", () => ativarPoder(2));
+  mobP3.addEventListener("click", () => ativarPoder(3));
 
   function voltarTelaInicial() {
     if (encerrado) return;
@@ -543,8 +710,20 @@ else:
 
   function tratarTecla(e) {
     const tecla = e.key.toLowerCase();
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(tecla)) {
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "1", "2", "3"].includes(tecla)) {
       e.preventDefault();
+    }
+    if (tecla === "1") {
+      ativarPoder(1);
+      return;
+    }
+    if (tecla === "2") {
+      ativarPoder(2);
+      return;
+    }
+    if (tecla === "3") {
+      ativarPoder(3);
+      return;
     }
     if (tecla === "arrowright" || tecla === "d") definirAnguloTeclado(0);
     else if (tecla === "arrowdown" || tecla === "s") definirAnguloTeclado(Math.PI / 2);
@@ -695,7 +874,6 @@ else:
       if (rastro.length > 28) rastro.shift();
     }
 
-    // Poder Ímã: puxa as bolinhas próximas para a cabeça do jogador
     if (poderesAte.ima > agoraMs) {
       const raioIma = 220;
       for (const o of orbes) {
@@ -709,7 +887,6 @@ else:
       }
     }
 
-    // Coleta de bolinhas/orbes pelo jogador
     for (let i = orbes.length - 1; i >= 0; i--) {
       const o = orbes[i];
       if (distWrapped(cabJogador.x, cabJogador.y, o.x, o.y) < RAIO_NO + o.raio + 4) {
@@ -721,7 +898,6 @@ else:
       }
     }
 
-    // Abertura de baús pelo jogador
     for (let bIdx = baus.length - 1; bIdx >= 0; bIdx--) {
       const bau = baus[bIdx];
       if (distWrapped(cabJogador.x, cabJogador.y, bau.x, bau.y) < RAIO_NO + bau.raio + 6) {
@@ -739,7 +915,6 @@ else:
       avancarCobra(bot, 0.12);
       const cabBot = bot.nos[0];
 
-      // Colisão do jogador com adversário
       if (colidiuComOutraCobra(cabJogador, bot)) {
         if (estaIndestrutivel) {
           transformarBotEmPontinhos(bot);
@@ -752,7 +927,6 @@ else:
         }
       }
 
-      // Adversário bateu no corpo do jogador -> vira pontinhos para você crescer
       if (colidiuComOutraCobra(cabBot, jogador)) {
         transformarBotEmPontinhos(bot);
         bots.splice(b, 1);
@@ -854,7 +1028,6 @@ else:
       ctx.shadowColor = "#f59e0b";
       ctx.shadowBlur = 14;
 
-      // Corpo do baú
       ctx.fillStyle = "#b45309";
       ctx.strokeStyle = "#fde047";
       ctx.lineWidth = 2;
@@ -863,14 +1036,12 @@ else:
       ctx.fill();
       ctx.stroke();
 
-      // Tampa superior
       ctx.fillStyle = "#d97706";
       ctx.beginPath();
       ctx.roundRect(-13, -11, 26, 7, 3);
       ctx.fill();
       ctx.stroke();
 
-      // Fechadura dourada
       ctx.fillStyle = "#facc15";
       ctx.fillRect(-3, -4, 6, 7);
 
@@ -882,7 +1053,6 @@ else:
     if (poderesAte.luneta <= agoraMs || baus.length === 0) return;
 
     const cab = jogador.nos[0];
-    // Ordena os baús mais próximos para apontar com a luneta
     const ordenados = [...baus]
       .map((b) => ({
         bau: b,
@@ -1130,7 +1300,6 @@ else:
   function desenharSaida(agoraMs) {
     desenharGradeHexagonalCamera();
 
-    // Anel visual quando o poder Ímã está ativo
     if (poderesAte.ima > agoraMs) {
       ctx.save();
       ctx.strokeStyle = "rgba(250, 204, 21, 0.25)";
@@ -1216,6 +1385,7 @@ else:
       baus.push(criarBau());
     }
     rastro = [];
+    estoquePoderes = { ima: 1, luneta: 1, indestrutivel: 1 };
     poderesAte = { ima: 0, luneta: 0, indestrutivel: 0 };
     mouseTela = null;
     controleAtivo = "mouse";
@@ -1249,7 +1419,7 @@ else:
         .replace("__ACESSORIOS__", acessorios_json)
     )
 
-    components.html(jogo_html, height=765)
+    components.html(jogo_html, height=815)
 
     col_btn1, col_btn2 = st.columns(2)
     with col_btn1:
