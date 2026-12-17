@@ -120,8 +120,8 @@ if st.session_state.na_tela_inicial:
     st.session_state.acessorios_selecionados = nova_lista_acessorios
 
     st.caption(
-        "Teclado: Setas ou WASD mudam a direção da cobra. "
-        "Bater na parede, no próprio corpo ou em adversários encerra a partida e volta para a tela inicial."
+        "Controles: Mova o mouse na arena ou use Setas / WASD no teclado. "
+        "As bordas são abertas; bater no próprio corpo ou em adversários encerra a partida e volta para a tela inicial."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -176,7 +176,8 @@ else:
     display: block;
     border-radius: 12px;
     background: #111216;
-    border: 3px solid #ef4444;
+    border: 2px solid #27272a;
+    cursor: crosshair;
   }}
   .dica {{
     margin-top: 8px;
@@ -196,7 +197,7 @@ else:
   <div class="wrapper">
     <canvas id="campo" width="600" height="600"></canvas>
   </div>
-  <div class="dica">Teclado: Setas ou WASD | Parede, corpo ou adversário = volta à tela inicial</div>
+  <div class="dica">Mouse: move/aponta na arena | Teclado: Setas ou WASD | Bordas abertas | Corpo ou adversário = volta ao início</div>
 
 <script>
 (() => {{
@@ -234,6 +235,8 @@ else:
   let bots = [];
   let orbes = [];
   let rastro = [];
+  let alvoMouse = null;
+  let controleAtivo = "mouse";
   let placar = 0;
   let encerrado = false;
   let animId = null;
@@ -322,14 +325,33 @@ else:
     ctx.fillText("Placar final: " + placar, canvas.width / 2, canvas.height / 2 + 22);
   }}
 
-  // Entrada exclusivamente por teclado (Setas ou WASD)
+  function atualizarMouse(clientX, clientY) {{
+    if (encerrado) return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    alvoMouse = {{
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    }};
+    controleAtivo = "mouse";
+  }}
+
+  canvas.addEventListener("mousemove", (e) => {{
+    atualizarMouse(e.clientX, e.clientY);
+  }});
+
+  canvas.addEventListener("mousedown", (e) => {{
+    atualizarMouse(e.clientX, e.clientY);
+  }});
+
   function definirAnguloTeclado(novoAngulo) {{
     if (encerrado || !jogador) return;
     let diff = novoAngulo - jogador.angulo;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
-    // Evita curva brusca de 180° oposta
     if (Math.abs(diff) > Math.PI * 0.85) return;
+    controleAtivo = "teclado";
     jogador.anguloAlvo = novoAngulo;
   }}
 
@@ -349,6 +371,24 @@ else:
     window.parent.document.addEventListener("keydown", tratarTecla, {{ passive: false }});
   }} catch (_) {{}}
 
+  function atualizarAlvoJogador() {{
+    if (controleAtivo === "mouse" && alvoMouse && jogador.nos.length > 0) {{
+      const cab = jogador.nos[0];
+      const dx = alvoMouse.x - cab.x;
+      const dy = alvoMouse.y - cab.y;
+      if (Math.hypot(dx, dy) > 6) {{
+        jogador.anguloAlvo = Math.atan2(dy, dx);
+      }}
+    }}
+  }}
+
+  function atravessarBordasAbertas(ponto) {{
+    if (ponto.x < 0) ponto.x += canvas.width;
+    if (ponto.x >= canvas.width) ponto.x -= canvas.width;
+    if (ponto.y < 0) ponto.y += canvas.height;
+    if (ponto.y >= canvas.height) ponto.y -= canvas.height;
+  }}
+
   function avancarCobra(cobra, giroTaxa) {{
     let diff = cobra.anguloAlvo - cobra.angulo;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -360,34 +400,31 @@ else:
       x: cabeca.x + Math.cos(cobra.angulo) * cobra.velocidade,
       y: cabeca.y + Math.sin(cobra.angulo) * cobra.velocidade
     }};
+    atravessarBordasAbertas(novaCabeca);
 
     cobra.nos.unshift(novaCabeca);
 
-    // Mantém espaçamento uniforme entre os nós da cobra
     for (let i = 1; i < cobra.nos.length; i++) {{
       const prev = cobra.nos[i - 1];
       const curr = cobra.nos[i];
-      const dx = prev.x - curr.x;
-      const dy = prev.y - curr.y;
+      let dx = prev.x - curr.x;
+      let dy = prev.y - curr.y;
+
+      // Corrige salto quando o segmento anterior atravessa uma borda aberta
+      if (Math.abs(dx) > canvas.width / 2) dx -= Math.sign(dx) * canvas.width;
+      if (Math.abs(dy) > canvas.height / 2) dy -= Math.sign(dy) * canvas.height;
+
       const dist = Math.hypot(dx, dy) || 0.001;
       if (dist > PASSO_NO) {{
         curr.x = prev.x - (dx / dist) * PASSO_NO;
         curr.y = prev.y - (dy / dist) * PASSO_NO;
+        atravessarBordasAbertas(curr);
       }}
     }}
 
     while (cobra.nos.length > cobra.comprimentoAlvo) {{
       cobra.nos.pop();
     }}
-  }}
-
-  function bateuNaParede(cabeca) {{
-    return (
-      cabeca.x - RAIO_NO <= 0 ||
-      cabeca.x + RAIO_NO >= canvas.width ||
-      cabeca.y - RAIO_NO <= 0 ||
-      cabeca.y + RAIO_NO >= canvas.height
-    );
   }}
 
   function bateuNoProprioCorpo(cobra) {{
@@ -413,21 +450,7 @@ else:
 
   function atualizarIA(bot) {{
     const cabeca = bot.nos[0];
-    const margem = 42;
 
-    // Desvia suavemente das bordas
-    if (
-      cabeca.x < margem ||
-      cabeca.x > canvas.width - margem ||
-      cabeca.y < margem ||
-      cabeca.y > canvas.height - margem
-    ) {{
-      const paraCentro = Math.atan2(canvas.height / 2 - cabeca.y, canvas.width / 2 - cabeca.x);
-      bot.anguloAlvo = paraCentro;
-      return;
-    }}
-
-    // Busca o orbe mais próximo
     let melhorOrbe = null;
     let menorDist = Infinity;
     for (const o of orbes) {{
@@ -442,7 +465,6 @@ else:
       bot.anguloAlvo = Math.atan2(melhorOrbe.y - cabeca.y, melhorOrbe.x - cabeca.x);
     }}
 
-    // Evita colidir com a cobra do jogador se estiver muito perto à frente
     const frenteX = cabeca.x + Math.cos(bot.angulo) * 34;
     const frenteY = cabeca.y + Math.sin(bot.angulo) * 34;
     for (const no of jogador.nos) {{
@@ -463,7 +485,8 @@ else:
   function atualizarProcessos() {{
     if (encerrado) return;
 
-    avancarCobra(jogador, 0.22);
+    atualizarAlvoJogador();
+    avancarCobra(jogador, 0.2);
 
     if (ACESSORIOS.has("rastro")) {{
       const cab = jogador.nos[0];
@@ -473,13 +496,12 @@ else:
 
     const cabJogador = jogador.nos[0];
 
-    // Morre ao esbarrar na parede ou no próprio corpo
-    if (bateuNaParede(cabJogador) || bateuNoProprioCorpo(jogador)) {{
+    // Sem morte na parede; morre apenas ao colidir com o próprio corpo ou com adversário
+    if (bateuNoProprioCorpo(jogador)) {{
       voltarTelaInicial();
       return;
     }}
 
-    // Verifica coleta de frutas/orbes pelo jogador
     for (let i = orbes.length - 1; i >= 0; i--) {{
       const o = orbes[i];
       if (Math.hypot(cabJogador.x - o.x, cabJogador.y - o.y) < RAIO_NO + o.raio + 4) {{
@@ -492,28 +514,24 @@ else:
       }}
     }}
 
-    // Atualiza adversários
     for (let b = bots.length - 1; b >= 0; b--) {{
       const bot = bots[b];
       atualizarIA(bot);
       avancarCobra(bot, 0.12);
       const cabBot = bot.nos[0];
 
-      // Se o jogador bater no corpo de um adversário, o jogador morre e volta à tela inicial
       if (colidiuComOutraCobra(cabJogador, bot)) {{
         voltarTelaInicial();
         return;
       }}
 
-      // Se o adversário bater na parede ou no corpo do jogador, vira orbes e reaparece outro bot
-      if (bateuNaParede(cabBot) || colidiuComOutraCobra(cabBot, jogador)) {{
+      if (colidiuComOutraCobra(cabBot, jogador)) {{
         transformarBotEmOrbes(bot);
         bots.splice(b, 1);
         bots.push(criarBot(Math.floor(Math.random() * 100)));
         continue;
       }}
 
-      // Adversário também coleta orbes
       for (let i = orbes.length - 1; i >= 0; i--) {{
         const o = orbes[i];
         if (Math.hypot(cabBot.x - o.x, cabBot.y - o.y) < RAIO_NO + o.raio + 3) {{
@@ -622,7 +640,6 @@ else:
 
     ctx.shadowBlur = 0;
 
-    // Olhos expressivos na cabeça
     const cab = nos[0];
     const perpX = -Math.sin(cobra.angulo) * 4.5;
     const perpY = Math.cos(cobra.angulo) * 4.5;
@@ -652,6 +669,16 @@ else:
 
   function desenharSaida() {{
     desenharGradeHexagonal();
+
+    if (controleAtivo === "mouse" && alvoMouse) {{
+      ctx.save();
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.35)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(alvoMouse.x, alvoMouse.y, 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }}
 
     if (ACESSORIOS.has("rastro")) {{
       for (let i = 0; i < rastro.length; i++) {{
@@ -704,6 +731,8 @@ else:
       orbes.push(criarOrbe());
     }}
     rastro = [];
+    alvoMouse = null;
+    controleAtivo = "mouse";
     placar = 0;
     encerrado = false;
     atualizarHud();
