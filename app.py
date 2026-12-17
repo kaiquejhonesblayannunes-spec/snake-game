@@ -155,22 +155,21 @@ else:
     acessorios_json = json.dumps(st.session_state.acessorios_selecionados)
     arcoiris_js = "true" if paleta["arcoiris"] else "false"
 
-    jogo_html = f"""
-<!DOCTYPE html>
+    template_html = """<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
 <style>
-  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
     display: flex;
     flex-direction: column;
     align-items: center;
     background: transparent;
     font-family: system-ui, -apple-system, sans-serif;
     color: #f8fafc;
-  }}
-  .hud {{
+  }
+  .hud {
     width: 100%;
     max-width: 640px;
     display: flex;
@@ -182,18 +181,18 @@ else:
     background: #18181b;
     border: 1px solid #27272a;
     font-size: 14px;
-  }}
-  .turbo-on {{
+  }
+  .turbo-on {
     color: #facc15;
     font-weight: 700;
-  }}
-  .wrapper {{
+  }
+  .wrapper {
     position: relative;
     width: 100%;
     max-width: 640px;
     aspect-ratio: 1 / 1;
-  }}
-  canvas {{
+  }
+  canvas {
     width: 100%;
     height: 100%;
     display: block;
@@ -202,13 +201,13 @@ else:
     border: 2px solid #27272a;
     cursor: crosshair;
     touch-action: none;
-  }}
-  .dica {{
+  }
+  .dica {
     margin-top: 8px;
     font-size: 12px;
     color: #a1a1aa;
     text-align: center;
-  }}
+  }
 </style>
 </head>
 <body>
@@ -226,8 +225,8 @@ else:
   <div class="dica">Clique esquerdo = TURBO | Mouse ou Setas/WASD = direção | Atravessa o próprio corpo | Adversário = volta ao início</div>
 
 <script>
-(() => {{
-  // Partida {st.session_state.partida_id}
+(() => {
+  // Partida __PARTIDA_ID__
   const canvas = document.getElementById("campo");
   const ctx = canvas.getContext("2d");
   const hudPlacar = document.getElementById("hud-placar");
@@ -236,21 +235,21 @@ else:
   const hudTurbo = document.getElementById("hud-turbo");
   const hudBots = document.getElementById("hud-bots");
 
-  const COR_CABECA = "{paleta['cabeca']}";
-  const COR_CORPO = "{paleta['corpo']}";
-  const COR_BRILHO = "{paleta['brilho']}";
-  const ARCO_IRIS = {arcoiris_js};
-  const ACESSORIOS = new Set({acessorios_json});
+  const COR_CABECA = "__COR_CABECA__";
+  const COR_CORPO = "__COR_CORPO__";
+  const COR_BRILHO = "__COR_BRILHO__";
+  const ARCO_IRIS = __ARCO_IRIS__;
+  const ACESSORIOS = new Set(__ACESSORIOS__);
 
   const PALETA_ARCO_IRIS = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a855f7"];
   const CORES_FRUTAS = ["#ff5555", "#ffd166", "#06d6a0", "#4cc9f0", "#f72585", "#c77dff", "#80ed99"];
   const ESTILOS_BOTS = [
-    {{ base: "#f97316", destaque: "#fde047", brilho: "#fb923c", arcoiris: false }},
-    {{ base: "#9333ea", destaque: "#d8b4fe", brilho: "#a855f7", arcoiris: false }},
-    {{ base: "#3b82f6", destaque: "#93c5fd", brilho: "#60a5fa", arcoiris: false }},
-    {{ base: "#10b981", destaque: "#a7f3d0", brilho: "#34d399", arcoiris: false }},
-    {{ base: "#e11d48", destaque: "#fda4af", brilho: "#fb7185", arcoiris: false }},
-    {{ base: "#ec4899", destaque: "#fef08a", brilho: "#f472b6", arcoiris: true }}
+    { base: "#f97316", destaque: "#fde047", brilho: "#fb923c", arcoiris: false },
+    { base: "#9333ea", destaque: "#d8b4fe", brilho: "#a855f7", arcoiris: false },
+    { base: "#3b82f6", destaque: "#93c5fd", brilho: "#60a5fa", arcoiris: false },
+    { base: "#10b981", destaque: "#a7f3d0", brilho: "#34d399", arcoiris: false },
+    { base: "#e11d48", destaque: "#fda4af", brilho: "#fb7185", arcoiris: false },
+    { base: "#ec4899", destaque: "#fef08a", brilho: "#f472b6", arcoiris: true }
   ];
 
   const MUNDO_LARGURA = 2400;
@@ -269,7 +268,7 @@ else:
   let bots = [];
   let orbes = [];
   let rastro = [];
-  let camera = {{ x: MUNDO_LARGURA / 2, y: MUNDO_ALTURA / 2 }};
+  let camera = { x: MUNDO_LARGURA / 2, y: MUNDO_ALTURA / 2 };
   let mouseTela = null;
   let controleAtivo = "mouse";
   let turboAtivo = false;
@@ -278,87 +277,87 @@ else:
   let encerrado = false;
   let animId = null;
 
-  function corSegmento(indice, arcoiris, corPadrao, corDestaque) {{
-    if (arcoiris) {{
+  function corSegmento(indice, arcoiris, corPadrao, corDestaque) {
+    if (arcoiris) {
       const idx = Math.floor(indice / 3) % PALETA_ARCO_IRIS.length;
       return PALETA_ARCO_IRIS[idx];
-    }}
+    }
     return indice % 6 === 0 ? corDestaque : corPadrao;
-  }}
+  }
 
-  function deltaWrapped(a, b, tamanho) {{
+  function deltaWrapped(a, b, tamanho) {
     let d = a - b;
     if (d > tamanho / 2) d -= tamanho;
     if (d < -tamanho / 2) d += tamanho;
     return d;
-  }}
+  }
 
-  function distWrapped(x1, y1, x2, y2) {{
+  function distWrapped(x1, y1, x2, y2) {
     const dx = deltaWrapped(x1, x2, MUNDO_LARGURA);
     const dy = deltaWrapped(y1, y2, MUNDO_ALTURA);
     return Math.hypot(dx, dy);
-  }}
+  }
 
-  function envolverMundo(ponto) {{
+  function envolverMundo(ponto) {
     if (ponto.x < 0) ponto.x += MUNDO_LARGURA;
     if (ponto.x >= MUNDO_LARGURA) ponto.x -= MUNDO_LARGURA;
     if (ponto.y < 0) ponto.y += MUNDO_ALTURA;
     if (ponto.y >= MUNDO_ALTURA) ponto.y -= MUNDO_ALTURA;
-  }}
+  }
 
-  function criarOrbe(x, y, corIdxAnterior = -1, raioCustom = null) {{
+  function criarOrbe(x, y, corIdxAnterior = -1, raioCustom = null) {
     let corIdx = Math.floor(Math.random() * CORES_FRUTAS.length);
-    if (CORES_FRUTAS.length > 1 && corIdx === corIdxAnterior) {{
+    if (CORES_FRUTAS.length > 1 && corIdx === corIdxAnterior) {
       corIdx = (corIdx + 1) % CORES_FRUTAS.length;
-    }}
-    return {{
+    }
+    return {
       x: x !== undefined ? x : Math.random() * MUNDO_LARGURA,
       y: y !== undefined ? y : Math.random() * MUNDO_ALTURA,
       cor: CORES_FRUTAS[corIdx],
       corIdx,
       raio: raioCustom !== null ? raioCustom : (5.5 + Math.random() * 2.5),
       fase: Math.random() * Math.PI * 2
-    }};
-  }}
+    };
+  }
 
-  function criarCobra(x, y, angulo, tamanhoInicial, velocidade, config) {{
+  function criarCobra(x, y, angulo, tamanhoInicial, velocidade, config) {
     const nos = [];
-    for (let i = 0; i < tamanhoInicial; i++) {{
-      const p = {{
+    for (let i = 0; i < tamanhoInicial; i++) {
+      const p = {
         x: x - Math.cos(angulo) * i * PASSO_NO,
         y: y - Math.sin(angulo) * i * PASSO_NO
-      }};
+      };
       envolverMundo(p);
       nos.push(p);
-    }}
-    return {{
+    }
+    return {
       nos,
       angulo,
       anguloAlvo: angulo,
       velocidade,
       comprimentoAlvo: tamanhoInicial,
       ...config
-    }};
-  }}
+    };
+  }
 
-  function criarBot(idx) {{
+  function criarBot(idx) {
     const estilo = ESTILOS_BOTS[idx % ESTILOS_BOTS.length];
     let x = Math.random() * MUNDO_LARGURA;
     let y = Math.random() * MUNDO_ALTURA;
-    if (jogador && jogador.nos.length > 0) {{
+    if (jogador && jogador.nos.length > 0) {
       const cab = jogador.nos[0];
-      if (distWrapped(x, y, cab.x, cab.y) < 260) {{
+      if (distWrapped(x, y, cab.x, cab.y) < 260) {
         x = (cab.x + 500) % MUNDO_LARGURA;
         y = (cab.y + 500) % MUNDO_ALTURA;
-      }}
-    }}
+      }
+    }
     const ang = Math.random() * Math.PI * 2;
     const tam = 14 + (idx % 6) * 5;
     const vel = 1.45 + (idx % 4) * 0.14;
     return criarCobra(x, y, ang, tam, vel, estilo);
-  }}
+  }
 
-  function atualizarHud() {{
+  function atualizarHud() {
     const podeTurbo = turboAtivo && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
     hudPlacar.textContent = String(placar);
     hudTam.textContent = String(jogador.nos.length);
@@ -367,23 +366,23 @@ else:
     hudTurbo.textContent = podeTurbo ? "ON" : "OFF";
     hudTurbo.className = podeTurbo ? "turbo-on" : "";
     hudBots.textContent = String(bots.length);
-  }}
+  }
 
-  function voltarTelaInicial() {{
+  function voltarTelaInicial() {
     if (encerrado) return;
     encerrado = true;
     turboAtivo = false;
     cancelAnimationFrame(animId);
 
-    try {{
+    try {
       const docPai = window.parent.document;
       const botoes = Array.from(docPai.querySelectorAll("button"));
       const btnVoltar = botoes.find((b) => b.textContent && b.textContent.includes("Voltar para tela inicial"));
-      if (btnVoltar) {{
+      if (btnVoltar) {
         btnVoltar.click();
         return;
-      }}
-    }} catch (_) {{}}
+      }
+    } catch (_) {}
 
     ctx.fillStyle = "rgba(15, 16, 22, 0.9)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -394,62 +393,62 @@ else:
     ctx.fillStyle = "#e4e4e7";
     ctx.font = "18px system-ui, sans-serif";
     ctx.fillText("Placar final: " + placar, canvas.width / 2, canvas.height / 2 + 22);
-  }}
+  }
 
-  function atualizarPonteiro(clientX, clientY) {{
+  function atualizarPonteiro(clientX, clientY) {
     if (encerrado) return;
     const rect = canvas.getBoundingClientRect();
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
-    mouseTela = {{
+    mouseTela = {
       x: (clientX - rect.left) * scaleX,
       y: (clientY - rect.top) * scaleY
-    }};
+    };
     controleAtivo = "mouse";
-  }}
+  }
 
-  canvas.addEventListener("mousedown", (e) => {{
+  canvas.addEventListener("mousedown", (e) => {
     atualizarPonteiro(e.clientX, e.clientY);
-    if (e.button === 0) {{
+    if (e.button === 0) {
       turboAtivo = true;
       atualizarHud();
-    }}
-  }});
+    }
+  });
 
-  canvas.addEventListener("mousemove", (e) => {{
+  canvas.addEventListener("mousemove", (e) => {
     atualizarPonteiro(e.clientX, e.clientY);
-    if ((e.buttons & 1) === 1) {{
+    if ((e.buttons & 1) === 1) {
       turboAtivo = true;
-    }}
-  }});
+    }
+  });
 
-  window.addEventListener("mouseup", (e) => {{
-    if (e.button === 0) {{
+  window.addEventListener("mouseup", (e) => {
+    if (e.button === 0) {
       turboAtivo = false;
       atualizarHud();
-    }}
-  }});
+    }
+  });
 
-  canvas.addEventListener("mouseleave", () => {{
+  canvas.addEventListener("mouseleave", () => {
     turboAtivo = false;
     atualizarHud();
-  }});
+  });
 
-  canvas.addEventListener("touchstart", (e) => {{
+  canvas.addEventListener("touchstart", (e) => {
     e.preventDefault();
-    if (e.touches.length > 0) {{
+    if (e.touches.length > 0) {
       atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY);
-    }}
-  }}, {{ passive: false }});
+    }
+  }, { passive: false });
 
-  canvas.addEventListener("touchmove", (e) => {{
+  canvas.addEventListener("touchmove", (e) => {
     e.preventDefault();
-    if (e.touches.length > 0) {{
+    if (e.touches.length > 0) {
       atualizarPonteiro(e.touches[0].clientX, e.touches[0].clientY);
-    }}
-  }}, {{ passive: false }});
+    }
+  }, { passive: false });
 
-  function definirAnguloTeclado(novoAngulo) {{
+  function definirAnguloTeclado(novoAngulo) {
     if (encerrado || !jogador) return;
     let diff = novoAngulo - jogador.angulo;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -457,35 +456,35 @@ else:
     if (Math.abs(diff) > Math.PI * 0.85) return;
     controleAtivo = "teclado";
     jogador.anguloAlvo = novoAngulo;
-  }}
+  }
 
-  function tratarTecla(e) {{
+  function tratarTecla(e) {
     const tecla = e.key.toLowerCase();
-    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(tecla)) {{
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(tecla)) {
       e.preventDefault();
-    }}
+    }
     if (tecla === "arrowright" || tecla === "d") definirAnguloTeclado(0);
     else if (tecla === "arrowdown" || tecla === "s") definirAnguloTeclado(Math.PI / 2);
     else if (tecla === "arrowleft" || tecla === "a") definirAnguloTeclado(Math.PI);
     else if (tecla === "arrowup" || tecla === "w") definirAnguloTeclado(-Math.PI / 2);
-  }}
+  }
 
-  window.addEventListener("keydown", tratarTecla, {{ passive: false }});
-  try {{
-    window.parent.document.addEventListener("keydown", tratarTecla, {{ passive: false }});
-  }} catch (_) {{}}
+  window.addEventListener("keydown", tratarTecla, { passive: false });
+  try {
+    window.parent.document.addEventListener("keydown", tratarTecla, { passive: false });
+  } catch (_) {}
 
-  function atualizarAlvoJogador() {{
-    if (controleAtivo === "mouse" && mouseTela) {{
+  function atualizarAlvoJogador() {
+    if (controleAtivo === "mouse" && mouseTela) {
       const dx = mouseTela.x - canvas.width / 2;
       const dy = mouseTela.y - canvas.height / 2;
-      if (Math.hypot(dx, dy) > 8) {{
+      if (Math.hypot(dx, dy) > 8) {
         jogador.anguloAlvo = Math.atan2(dy, dx);
-      }}
-    }}
-  }}
+      }
+    }
+  }
 
-  function avancarCobra(cobra, giroTaxa, velCustom = null) {{
+  function avancarCobra(cobra, giroTaxa, velCustom = null) {
     let diff = cobra.anguloAlvo - cobra.angulo;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
@@ -493,96 +492,96 @@ else:
 
     const velAtual = velCustom !== null ? velCustom : cobra.velocidade;
     const cabeca = cobra.nos[0];
-    const novaCabeca = {{
+    const novaCabeca = {
       x: cabeca.x + Math.cos(cobra.angulo) * velAtual,
       y: cabeca.y + Math.sin(cobra.angulo) * velAtual
-    }};
+    };
     envolverMundo(novaCabeca);
 
     cobra.nos.unshift(novaCabeca);
 
-    for (let i = 1; i < cobra.nos.length; i++) {{
+    for (let i = 1; i < cobra.nos.length; i++) {
       const prev = cobra.nos[i - 1];
       const curr = cobra.nos[i];
       const dx = deltaWrapped(prev.x, curr.x, MUNDO_LARGURA);
       const dy = deltaWrapped(prev.y, curr.y, MUNDO_ALTURA);
       const dist = Math.hypot(dx, dy) || 0.001;
-      if (dist > PASSO_NO) {{
+      if (dist > PASSO_NO) {
         curr.x = prev.x - (dx / dist) * PASSO_NO;
         curr.y = prev.y - (dy / dist) * PASSO_NO;
         envolverMundo(curr);
-      }}
-    }}
+      }
+    }
 
-    while (cobra.nos.length > cobra.comprimentoAlvo) {{
+    while (cobra.nos.length > cobra.comprimentoAlvo) {
       cobra.nos.pop();
-    }}
-  }}
+    }
+  }
 
-  function colidiuComOutraCobra(cabeca, outraCobra) {{
-    for (let i = 0; i < outraCobra.nos.length; i++) {{
+  function colidiuComOutraCobra(cabeca, outraCobra) {
+    for (let i = 0; i < outraCobra.nos.length; i++) {
       const no = outraCobra.nos[i];
-      if (distWrapped(cabeca.x, cabeca.y, no.x, no.y) < RAIO_NO * 1.55) {{
+      if (distWrapped(cabeca.x, cabeca.y, no.x, no.y) < RAIO_NO * 1.55) {
         return true;
-      }}
-    }}
+      }
+    }
     return false;
-  }}
+  }
 
-  function atualizarIA(bot) {{
+  function atualizarIA(bot) {
     const cabeca = bot.nos[0];
 
     let melhorOrbe = null;
     let menorDist = Infinity;
-    for (const o of orbes) {{
+    for (const o of orbes) {
       const d = distWrapped(o.x, o.y, cabeca.x, cabeca.y);
-      if (d < menorDist) {{
+      if (d < menorDist) {
         menorDist = d;
         melhorOrbe = o;
-      }}
-    }}
+      }
+    }
 
-    if (melhorOrbe) {{
+    if (melhorOrbe) {
       const dx = deltaWrapped(melhorOrbe.x, cabeca.x, MUNDO_LARGURA);
       const dy = deltaWrapped(melhorOrbe.y, cabeca.y, MUNDO_ALTURA);
       bot.anguloAlvo = Math.atan2(dy, dx);
-    }}
+    }
 
     const frenteX = (cabeca.x + Math.cos(bot.angulo) * 38 + MUNDO_LARGURA) % MUNDO_LARGURA;
     const frenteY = (cabeca.y + Math.sin(bot.angulo) * 38 + MUNDO_ALTURA) % MUNDO_ALTURA;
 
-    for (const no of jogador.nos) {{
-      if (distWrapped(frenteX, frenteY, no.x, no.y) < 30) {{
+    for (const no of jogador.nos) {
+      if (distWrapped(frenteX, frenteY, no.x, no.y) < 30) {
         bot.anguloAlvo = bot.angulo + Math.PI * 0.65;
         return;
-      }}
-    }}
+      }
+    }
 
-    for (const outro of bots) {{
+    for (const outro of bots) {
       if (outro === bot) continue;
-      for (const no of outro.nos) {{
-        if (distWrapped(frenteX, frenteY, no.x, no.y) < 28) {{
+      for (const no of outro.nos) {
+        if (distWrapped(frenteX, frenteY, no.x, no.y) < 28) {
           bot.anguloAlvo = bot.angulo - Math.PI * 0.65;
           return;
-        }}
-      }}
-    }}
-  }}
+        }
+      }
+    }
+  }
 
-  function transformarBotEmPontinhos(bot) {{
-    for (let i = 0; i < bot.nos.length; i++) {{
+  function transformarBotEmPontinhos(bot) {
+    for (let i = 0; i < bot.nos.length; i++) {
       const no = bot.nos[i];
       const offsetX = (Math.random() - 0.5) * 14;
       const offsetY = (Math.random() - 0.5) * 14;
-      const p = {{
+      const p = {
         x: (no.x + offsetX + MUNDO_LARGURA) % MUNDO_LARGURA,
         y: (no.y + offsetY + MUNDO_ALTURA) % MUNDO_ALTURA
-      }};
+      };
       orbes.push(criarOrbe(p.x, p.y, i % CORES_FRUTAS.length, 7.2));
-    }}
-  }}
+    }
+  }
 
-  function atualizarProcessos() {{
+  function atualizarProcessos() {
     if (encerrado) return;
 
     atualizarAlvoJogador();
@@ -591,102 +590,98 @@ else:
     const velJogador = podeTurbo ? jogador.velocidade * MULTIPLICADOR_TURBO : jogador.velocidade;
     avancarCobra(jogador, 0.2, velJogador);
 
-    if (podeTurbo) {{
+    if (podeTurbo) {
       framesTurbo += 1;
-      if (framesTurbo % 7 === 0 && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO) {{
+      if (framesTurbo % 7 === 0 && jogador.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO) {
         jogador.comprimentoAlvo -= 1;
         const cauda = jogador.nos[jogador.nos.length - 1];
-        if (cauda) {{
+        if (cauda) {
           orbes.push(criarOrbe(cauda.x, cauda.y, 1, 5.5));
-        }}
-      }}
-    }} else {{
+        }
+      }
+    } else {
       framesTurbo = 0;
-    }}
+    }
 
     const cabJogador = jogador.nos[0];
     camera.x = cabJogador.x;
     camera.y = cabJogador.y;
 
-    if (ACESSORIOS.has("rastro")) {{
-      rastro.push({{ x: cabJogador.x, y: cabJogador.y }});
+    if (ACESSORIOS.has("rastro")) {
+      rastro.push({ x: cabJogador.x, y: cabJogador.y });
       if (rastro.length > 28) rastro.shift();
-    }}
+    }
 
-    // Sem morte ao tocar o próprio corpo: você atravessa a própria cauda livremente
-
-    for (let i = orbes.length - 1; i >= 0; i--) {{
+    for (let i = orbes.length - 1; i >= 0; i--) {
       const o = orbes[i];
-      if (distWrapped(cabJogador.x, cabJogador.y, o.x, o.y) < RAIO_NO + o.raio + 4) {{
+      if (distWrapped(cabJogador.x, cabJogador.y, o.x, o.y) < RAIO_NO + o.raio + 4) {
         orbes.splice(i, 1);
         placar += 1;
         jogador.comprimentoAlvo += 3;
         jogador.velocidade = Math.min(VELOCIDADE_MAXIMA, jogador.velocidade + INCREMENTO_VEL);
         orbes.push(criarOrbe(undefined, undefined, o.corIdx));
-      }}
-    }}
+      }
+    }
 
-    for (let b = bots.length - 1; b >= 0; b--) {{
+    for (let b = bots.length - 1; b >= 0; b--) {
       const bot = bots[b];
       atualizarIA(bot);
       avancarCobra(bot, 0.12);
       const cabBot = bot.nos[0];
 
-      // Jogador bateu no corpo do adversário -> jogador morre e volta à tela inicial
-      if (colidiuComOutraCobra(cabJogador, bot)) {{
+      if (colidiuComOutraCobra(cabJogador, bot)) {
         voltarTelaInicial();
         return;
-      }}
+      }
 
-      // Adversário bateu no corpo do jogador -> adversário morre e vira pontinhos
-      if (colidiuComOutraCobra(cabBot, jogador)) {{
+      if (colidiuComOutraCobra(cabBot, jogador)) {
         transformarBotEmPontinhos(bot);
         bots.splice(b, 1);
         bots.push(criarBot(Math.floor(Math.random() * 100)));
         continue;
-      }}
+      }
 
       let botEliminado = false;
-      for (let b2 = 0; b2 < bots.length; b2++) {{
+      for (let b2 = 0; b2 < bots.length; b2++) {
         if (b === b2) continue;
-        if (colidiuComOutraCobra(cabBot, bots[b2])) {{
+        if (colidiuComOutraCobra(cabBot, bots[b2])) {
           transformarBotEmPontinhos(bot);
           bots.splice(b, 1);
           bots.push(criarBot(Math.floor(Math.random() * 100)));
           botEliminado = true;
           break;
-        }}
-      }}
+        }
+      }
       if (botEliminado) continue;
 
-      for (let i = orbes.length - 1; i >= 0; i--) {{
+      for (let i = orbes.length - 1; i >= 0; i--) {
         const o = orbes[i];
-        if (distWrapped(cabBot.x, cabBot.y, o.x, o.y) < RAIO_NO + o.raio + 3) {{
+        if (distWrapped(cabBot.x, cabBot.y, o.x, o.y) < RAIO_NO + o.raio + 3) {
           orbes.splice(i, 1);
           bot.comprimentoAlvo += 2;
           orbes.push(criarOrbe(undefined, undefined, o.corIdx));
           break;
-        }}
-      }}
-    }}
+        }
+      }
+    }
 
-    while (orbes.length < QTD_ORBES) {{
+    while (orbes.length < QTD_ORBES) {
       orbes.push(criarOrbe());
-    }}
+    }
 
     atualizarHud();
-  }}
+  }
 
-  function mundoParaTela(wx, wy) {{
+  function mundoParaTela(wx, wy) {
     const dx = deltaWrapped(wx, camera.x, MUNDO_LARGURA);
     const dy = deltaWrapped(wy, camera.y, MUNDO_ALTURA);
-    return {{
+    return {
       x: canvas.width / 2 + dx,
       y: canvas.height / 2 + dy
-    }};
-  }}
+    };
+  }
 
-  function desenharGradeHexagonalCamera() {{
+  function desenharGradeHexagonalCamera() {
     ctx.fillStyle = "#121318";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -701,33 +696,33 @@ else:
     ctx.strokeStyle = "#1e2029";
     ctx.lineWidth = 1.4;
 
-    for (let col = -2; col < canvas.width / dx + 3; col++) {{
+    for (let col = -2; col < canvas.width / dx + 3; col++) {
       const colReal = baseCol + col;
       const paridade = ((colReal % 2) + 2) % 2;
-      for (let row = -2; row < canvas.height / dy + 3; row++) {{
+      for (let row = -2; row < canvas.height / dy + 3; row++) {
         const cx = col * dx - offsetX;
         const cy = row * dy - offsetY + (paridade === 0 ? 0 : dy / 2);
 
         ctx.beginPath();
-        for (let i = 0; i < 6; i++) {{
+        for (let i = 0; i < 6; i++) {
           const ang = (Math.PI / 3) * i;
           const px = cx + raioHex * Math.cos(ang);
           const py = cy + raioHex * Math.sin(ang);
           if (i === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
-        }}
+        }
         ctx.closePath();
         ctx.stroke();
-      }}
-    }}
-  }}
+      }
+    }
+  }
 
-  function desenharAcessorios(telaCabeca, angulo) {{
+  function desenharAcessorios(telaCabeca, angulo) {
     ctx.save();
     ctx.translate(telaCabeca.x, telaCabeca.y);
     ctx.rotate(angulo);
 
-    if (ACESSORIOS.has("asas")) {{
+    if (ACESSORIOS.has("asas")) {
       ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
       ctx.beginPath();
       ctx.moveTo(-4, -RAIO_NO);
@@ -740,9 +735,9 @@ else:
       ctx.quadraticCurveTo(-14, RAIO_NO + 14, -2, RAIO_NO + 16);
       ctx.quadraticCurveTo(3, RAIO_NO + 8, 1, RAIO_NO);
       ctx.fill();
-    }}
+    }
 
-    if (ACESSORIOS.has("antenas")) {{
+    if (ACESSORIOS.has("antenas")) {
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -757,14 +752,14 @@ else:
       ctx.arc(16, -8, 2.4, 0, Math.PI * 2);
       ctx.arc(16, 8, 2.4, 0, Math.PI * 2);
       ctx.fill();
-    }}
+    }
 
-    if (ACESSORIOS.has("faixa")) {{
+    if (ACESSORIOS.has("faixa")) {
       ctx.fillStyle = "#f43f5e";
       ctx.fillRect(-4, -RAIO_NO, 8, RAIO_NO * 2);
-    }}
+    }
 
-    if (ACESSORIOS.has("oculos")) {{
+    if (ACESSORIOS.has("oculos")) {
       ctx.fillStyle = "#09090b";
       ctx.strokeStyle = "#f8fafc";
       ctx.lineWidth = 1.4;
@@ -776,17 +771,17 @@ else:
       ctx.moveTo(4, -2);
       ctx.lineTo(4, 2);
       ctx.stroke();
-    }}
+    }
 
-    if (ACESSORIOS.has("bigode")) {{
+    if (ACESSORIOS.has("bigode")) {
       ctx.fillStyle = "#27272a";
       ctx.beginPath();
       ctx.ellipse(8.5, -3.2, 2.2, 4.2, 0.35, 0, Math.PI * 2);
       ctx.ellipse(8.5, 3.2, 2.2, 4.2, -0.35, 0, Math.PI * 2);
       ctx.fill();
-    }}
+    }
 
-    if (ACESSORIOS.has("coroa")) {{
+    if (ACESSORIOS.has("coroa")) {
       ctx.fillStyle = "#facc15";
       ctx.beginPath();
       ctx.moveTo(-6, -RAIO_NO - 1);
@@ -796,9 +791,9 @@ else:
       ctx.lineTo(7, -RAIO_NO - 1);
       ctx.closePath();
       ctx.fill();
-    }}
+    }
 
-    if (ACESSORIOS.has("chapeu")) {{
+    if (ACESSORIOS.has("chapeu")) {
       ctx.fillStyle = "#18181b";
       ctx.strokeStyle = "#e4e4e7";
       ctx.lineWidth = 1.2;
@@ -807,12 +802,12 @@ else:
       ctx.strokeRect(-4.5, -RAIO_NO - 11, 9, 9);
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(-4.5, -RAIO_NO - 4.5, 9, 2);
-    }}
+    }
 
     ctx.restore();
-  }}
+  }
 
-  function desenharCobra(cobra, ehJogador) {{
+  function desenharCobra(cobra, ehJogador) {
     const nos = cobra.nos;
     if (nos.length === 0) return;
 
@@ -822,9 +817,9 @@ else:
       cabTela.x > canvas.width + 380 ||
       cabTela.y < -380 ||
       cabTela.y > canvas.height + 380
-    ) {{
+    ) {
       return;
-    }}
+    }
 
     const turboVisual = ehJogador && turboAtivo && cobra.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
 
@@ -832,11 +827,11 @@ else:
     ctx.shadowColor = turboVisual ? "#facc15" : cobra.brilho;
     ctx.shadowBlur = turboVisual ? 18 : (ehJogador ? 12 : 8);
 
-    for (let i = nos.length - 1; i >= 0; i--) {{
+    for (let i = nos.length - 1; i >= 0; i--) {
       const pTela = mundoParaTela(nos[i].x, nos[i].y);
-      if (pTela.x < -30 || pTela.x > canvas.width + 30 || pTela.y < -30 || pTela.y > canvas.height + 30) {{
+      if (pTela.x < -30 || pTela.x > canvas.width + 30 || pTela.y < -30 || pTela.y > canvas.height + 30) {
         continue;
-      }}
+      }
       const afunilamento = i > nos.length - 7 ? Math.max(0.55, (nos.length - i) / 7) : 1;
       const r = (i === 0 ? RAIO_NO + 1.2 : RAIO_NO) * afunilamento;
 
@@ -846,7 +841,7 @@ else:
         ? (ehJogador ? COR_CABECA : cobra.destaque)
         : corSegmento(i, cobra.arcoiris, ehJogador ? COR_CORPO : cobra.base, ehJogador ? COR_CABECA : cobra.destaque);
       ctx.fill();
-    }}
+    }
 
     ctx.shadowBlur = 0;
 
@@ -855,7 +850,7 @@ else:
     const fwdX = Math.cos(cobra.angulo) * 3.2;
     const fwdY = Math.sin(cobra.angulo) * 3.2;
 
-    for (const sinal of [-1, 1]) {{
+    for (const sinal of [-1, 1]) {
       const ox = cabTela.x + fwdX + perpX * sinal;
       const oy = cabTela.y + fwdY + perpY * sinal;
       ctx.beginPath();
@@ -867,16 +862,16 @@ else:
       ctx.arc(ox + Math.cos(cobra.angulo) * 1.2, oy + Math.sin(cobra.angulo) * 1.2, 1.8, 0, Math.PI * 2);
       ctx.fillStyle = "#09090b";
       ctx.fill();
-    }}
+    }
 
-    if (ehJogador) {{
+    if (ehJogador) {
       desenharAcessorios(cabTela, cobra.angulo);
-    }}
+    }
 
     ctx.restore();
-  }}
+  }
 
-  function desenharMinimapa() {{
+  function desenharMinimapa() {
     const tam = 104;
     const margem = 12;
     const mx = canvas.width - tam - margem;
@@ -891,7 +886,7 @@ else:
     ctx.fill();
     ctx.stroke();
 
-    for (const bot of bots) {{
+    for (const bot of bots) {
       if (bot.nos.length === 0) continue;
       const bx = mx + (bot.nos[0].x / MUNDO_LARGURA) * tam;
       const by = my + (bot.nos[0].y / MUNDO_ALTURA) * tam;
@@ -899,10 +894,141 @@ else:
       ctx.beginPath();
       ctx.arc(bx, by, 2.3, 0, Math.PI * 2);
       ctx.fill();
-    }}
+    }
 
     const jx = mx + (jogador.nos[0].x / MUNDO_LARGURA) * tam;
     const jy = my + (jogador.nos[0].y / MUNDO_ALTURA) * tam;
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.arc(jx, jy, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function desenharSaida() {
+    desenharGradeHexagonalCamera();
+
+    if (controleAtivo === "mouse" && mouseTela) {
+      ctx.save();
+      ctx.strokeStyle = turboAtivo ? "rgba(250, 204, 21, 0.75)" : "rgba(248, 250, 252, 0.32)";
+      ctx.lineWidth = turboAtivo ? 2.2 : 1.5;
+      ctx.beginPath();
+      ctx.arc(mouseTela.x, mouseTela.y, turboAtivo ? 10 : 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (ACESSORIOS.has("rastro")) {
+      for (let i = 0; i < rastro.length; i++) {
+        const pTela = mundoParaTela(rastro[i].x, rastro[i].y);
+        const frac = (i + 1) / rastro.length;
+        ctx.beginPath();
+        ctx.arc(pTela.x, pTela.y, RAIO_NO * 0.5 * frac, 0, Math.PI * 2);
+        ctx.fillStyle = COR_CABECA;
+        ctx.globalAlpha = frac * 0.35;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    const agora = performance.now() * 0.005;
+    for (const o of orbes) {
+      const pTela = mundoParaTela(o.x, o.y);
+      if (pTela.x < -20 || pTela.x > canvas.width + 20 || pTela.y < -20 || pTela.y > canvas.height + 20) {
+        continue;
+      }
+      const pulso = 1 + Math.sin(agora + o.fase) * 0.18;
+      ctx.save();
+      ctx.shadowColor = o.cor;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(pTela.x, pTela.y, o.raio * pulso, 0, Math.PI * 2);
+      ctx.fillStyle = o.cor;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (const bot of bots) {
+      desenharCobra(bot, false);
+    }
+
+    desenharCobra(jogador, true);
+    desenharMinimapa();
+  }
+
+  function iniciar() {
+    jogador = criarCobra(
+      MUNDO_LARGURA / 2,
+      MUNDO_ALTURA / 2,
+      0,
+      14,
+      VELOCIDADE_INICIAL,
+      { base: COR_CORPO, destaque: COR_CABECA, brilho: COR_BRILHO, arcoiris: ARCO_IRIS }
+    );
+    camera = { x: jogador.nos[0].x, y: jogador.nos[0].y };
+    bots = [];
+    for (let i = 0; i < QTD_BOTS; i++) {
+      bots.push(criarBot(i));
+    }
+    orbes = [];
+    for (let i = 0; i < QTD_ORBES; i++) {
+      orbes.push(criarOrbe());
+    }
+    rastro = [];
+    mouseTela = null;
+    controleAtivo = "mouse";
+    turboAtivo = false;
+    framesTurbo = 0;
+    placar = 0;
+    encerrado = false;
+    atualizarHud();
+
+    function loop() {
+      if (encerrado) return;
+      atualizarProcessos();
+      desenharSaida();
+      animId = requestAnimationFrame(loop);
+    }
+    animId = requestAnimationFrame(loop);
+  }
+
+  iniciar();
+})();
+</script>
+</body>
+</html>"""
+
+    jogo_html = (
+        template_html.replace("__PARTIDA_ID__", str(st.session_state.partida_id))
+        .replace("__COR_CABECA__", paleta["cabeca"])
+        .replace("__COR_CORPO__", paleta["corpo"])
+        .replace("__COR_BRILHO__", paleta["brilho"])
+        .replace("__ARCO_IRIS__", arcoiris_js)
+        .replace("__ACESSORIOS__", acessorios_json)
+    )
+
+    components.html(jogo_html, height=730)
+
+    col_btn1, col_btn2 = st.columns(2)
+    with col_btn1:
+        if st.button("Voltar para tela inicial", use_container_width=True):
+            st.session_state.na_tela_inicial = True
+            st.rerun()
+
+    with col_btn2:
+        pontuacao_rodada = st.number_input(
+            "Registrar pontuação da rodada",
+            min_value=0,
+            step=1,
+            value=st.session_state.placar_atual,
+            key="input_pont_rodada",
+        )
+        if st.button("Salvar placar e voltar", use_container_width=True):
+            val = int(pontuacao_rodada)
+            st.session_state.placar_atual = val
+            st.session_state.storage["ultima_pontuacao"] = val
+            st.session_state.storage["recorde"] = max(st.session_state.storage["recorde"], val)
+            salvar_preferencias()
+            st.session_state.na_tela_inicial = True
+            st.rerun()
