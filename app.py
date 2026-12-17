@@ -140,7 +140,7 @@ if st.session_state.na_tela_inicial:
 
     st.caption(
         "Controles: Mova o mouse ou use Setas / WASD. Segure o BOTÃO ESQUERDO do mouse para usar TURBO. "
-        "Quando adversários batem no seu corpo, eles viram pontinhos para você crescer."
+        "Você pode atravessar a própria cauda e as bordas sem morrer; só morre se bater em um adversário."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -223,7 +223,7 @@ else:
   <div class="wrapper">
     <canvas id="campo" width="640" height="640"></canvas>
   </div>
-  <div class="dica">Clique esquerdo = TURBO | Mouse ou Setas/WASD = direção | Adversário bater em você = vira pontinhos</div>
+  <div class="dica">Clique esquerdo = TURBO | Mouse ou Setas/WASD = direção | Atravessa o próprio corpo | Adversário = volta ao início</div>
 
 <script>
 (() => {{
@@ -408,7 +408,6 @@ else:
     controleAtivo = "mouse";
   }}
 
-  // Botão esquerdo do mouse ativa o turbo
   canvas.addEventListener("mousedown", (e) => {{
     atualizarPonteiro(e.clientX, e.clientY);
     if (e.button === 0) {{
@@ -520,17 +519,6 @@ else:
     }}
   }}
 
-  function bateuNoProprioCorpo(cobra) {{
-    const cabeca = cobra.nos[0];
-    for (let i = 16; i < cobra.nos.length; i++) {{
-      const no = cobra.nos[i];
-      if (distWrapped(cabeca.x, cabeca.y, no.x, no.y) < RAIO_NO * 1.25) {{
-        return true;
-      }}
-    }}
-    return false;
-  }}
-
   function colidiuComOutraCobra(cabeca, outraCobra) {{
     for (let i = 0; i < outraCobra.nos.length; i++) {{
       const no = outraCobra.nos[i];
@@ -581,7 +569,6 @@ else:
     }}
   }}
 
-  // Quando o adversário bate no corpo do jogador, ele é eliminado e solta pontinhos para você crescer
   function transformarBotEmPontinhos(bot) {{
     for (let i = 0; i < bot.nos.length; i++) {{
       const no = bot.nos[i];
@@ -626,10 +613,7 @@ else:
       if (rastro.length > 28) rastro.shift();
     }}
 
-    if (bateuNoProprioCorpo(jogador)) {{
-      voltarTelaInicial();
-      return;
-    }}
+    // Sem morte ao tocar o próprio corpo: você atravessa a própria cauda livremente
 
     for (let i = orbes.length - 1; i >= 0; i--) {{
       const o = orbes[i];
@@ -654,7 +638,7 @@ else:
         return;
       }}
 
-      // Adversário bateu no corpo do jogador -> você mata o adversário e ele vira pontinhos
+      // Adversário bateu no corpo do jogador -> adversário morre e vira pontinhos
       if (colidiuComOutraCobra(cabBot, jogador)) {{
         transformarBotEmPontinhos(bot);
         bots.splice(b, 1);
@@ -922,126 +906,3 @@ else:
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.arc(jx, jy, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }}
-
-  function desenharSaida() {{
-    desenharGradeHexagonalCamera();
-
-    if (controleAtivo === "mouse" && mouseTela) {{
-      ctx.save();
-      ctx.strokeStyle = turboAtivo ? "rgba(250, 204, 21, 0.75)" : "rgba(248, 250, 252, 0.32)";
-      ctx.lineWidth = turboAtivo ? 2.2 : 1.5;
-      ctx.beginPath();
-      ctx.arc(mouseTela.x, mouseTela.y, turboAtivo ? 10 : 7, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }}
-
-    if (ACESSORIOS.has("rastro")) {{
-      for (let i = 0; i < rastro.length; i++) {{
-        const pTela = mundoParaTela(rastro[i].x, rastro[i].y);
-        const frac = (i + 1) / rastro.length;
-        ctx.beginPath();
-        ctx.arc(pTela.x, pTela.y, RAIO_NO * 0.5 * frac, 0, Math.PI * 2);
-        ctx.fillStyle = COR_CABECA;
-        ctx.globalAlpha = frac * 0.35;
-        ctx.fill();
-      }}
-      ctx.globalAlpha = 1;
-    }}
-
-    const agora = performance.now() * 0.005;
-    for (const o of orbes) {{
-      const pTela = mundoParaTela(o.x, o.y);
-      if (pTela.x < -20 || pTela.x > canvas.width + 20 || pTela.y < -20 || pTela.y > canvas.height + 20) {{
-        continue;
-      }}
-      const pulso = 1 + Math.sin(agora + o.fase) * 0.18;
-      ctx.save();
-      ctx.shadowColor = o.cor;
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.arc(pTela.x, pTela.y, o.raio * pulso, 0, Math.PI * 2);
-      ctx.fillStyle = o.cor;
-      ctx.fill();
-      ctx.restore();
-    }}
-
-    for (const bot of bots) {{
-      desenharCobra(bot, false);
-    }}
-
-    desenharCobra(jogador, true);
-    desenharMinimapa();
-  }}
-
-  function iniciar() {{
-    jogador = criarCobra(
-      MUNDO_LARGURA / 2,
-      MUNDO_ALTURA / 2,
-      0,
-      14,
-      VELOCIDADE_INICIAL,
-      {{ base: COR_CORPO, destaque: COR_CABECA, brilho: COR_BRILHO, arcoiris: ARCO_IRIS }}
-    );
-    camera = {{ x: jogador.nos[0].x, y: jogador.nos[0].y }};
-    bots = [];
-    for (let i = 0; i < QTD_BOTS; i++) {{
-      bots.push(criarBot(i));
-    }}
-    orbes = [];
-    for (let i = 0; i < QTD_ORBES; i++) {{
-      orbes.push(criarOrbe());
-    }}
-    rastro = [];
-    mouseTela = null;
-    controleAtivo = "mouse";
-    turboAtivo = false;
-    framesTurbo = 0;
-    placar = 0;
-    encerrado = false;
-    atualizarHud();
-
-    function loop() {{
-      if (encerrado) return;
-      atualizarProcessos();
-      desenharSaida();
-      animId = requestAnimationFrame(loop);
-    }}
-    animId = requestAnimationFrame(loop);
-  }}
-
-  iniciar();
-}})();
-</script>
-</body>
-</html>
-"""
-
-    components.html(jogo_html, height=730)
-
-    col_btn1, col_btn2 = st.columns(2)
-    with col_btn1:
-        if st.button("Voltar para tela inicial", use_container_width=True):
-            st.session_state.na_tela_inicial = True
-            st.rerun()
-
-    with col_btn2:
-        pontuacao_rodada = st.number_input(
-            "Registrar pontuação da rodada",
-            min_value=0,
-            step=1,
-            value=st.session_state.placar_atual,
-            key="input_pont_rodada",
-        )
-        if st.button("Salvar placar e voltar", use_container_width=True):
-            val = int(pontuacao_rodada)
-            st.session_state.placar_atual = val
-            st.session_state.storage["ultima_pontuacao"] = val
-            st.session_state.storage["recorde"] = max(st.session_state.storage["recorde"], val)
-            salvar_preferencias()
-            st.session_state.na_tela_inicial = True
-            st.rerun()
