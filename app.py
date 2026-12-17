@@ -1,20 +1,71 @@
 import json
+import random
 from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Snake Arena Hex - Mobile e PC", page_icon="🐍", layout="centered")
+st.set_page_config(page_title="Snake Arena Hex - Customização Extrema", page_icon="🐍", layout="centered")
 
 ARQUIVO_ARMAZENAMENTO = Path("recorde_cobrinha.json")
 
-CORES_COBRINHA = {
-    "Arco-Íris": {"cabeca": "#f472b6", "corpo": "#38bdf8", "brilho": "#a855f7", "arcoiris": True},
-    "Roxo Real": {"cabeca": "#c084fc", "corpo": "#7e22ce", "brilho": "#a855f7", "arcoiris": False},
-    "Verde Esmeralda": {"cabeca": "#4ade80", "corpo": "#15803d", "brilho": "#22c55e", "arcoiris": False},
-    "Laranja Brasa": {"cabeca": "#fb923c", "corpo": "#c2410c", "brilho": "#f97316", "arcoiris": False},
-    "Azul Cobalto": {"cabeca": "#60a5fa", "corpo": "#1d4ed8", "brilho": "#38bdf8", "arcoiris": False},
-    "Dourado Solar": {"cabeca": "#fde047", "corpo": "#ca8a04", "brilho": "#facc15", "arcoiris": False},
+PALETAS_PRONTAS = {
+    "Personalizada (Escolher Cores)": {"cabeca": "#f472b6", "corpo": "#38bdf8", "detalhe": "#facc15", "brilho": "#a855f7", "padrao": "degrade"},
+    "Arco-Íris Vibrante": {"cabeca": "#f472b6", "corpo": "#38bdf8", "detalhe": "#facc15", "brilho": "#a855f7", "padrao": "arcoiris"},
+    "Galáxia Cósmica": {"cabeca": "#e879f9", "corpo": "#312e81", "detalhe": "#38bdf8", "brilho": "#c084fc", "padrao": "galaxia"},
+    "Neon Cyberpunk": {"cabeca": "#22d3ee", "corpo": "#0f172a", "detalhe": "#f43f5e", "brilho": "#22d3ee", "padrao": "neon"},
+    "Lava Vulcânica": {"cabeca": "#fde047", "corpo": "#991b1b", "detalhe": "#f97316", "brilho": "#ef4444", "padrao": "degrade"},
+    "Roxo Real": {"cabeca": "#c084fc", "corpo": "#6b21a8", "detalhe": "#facc15", "brilho": "#a855f7", "padrao": "listrado"},
+    "Verde Esmeralda": {"cabeca": "#4ade80", "corpo": "#15803d", "detalhe": "#bbf7d0", "brilho": "#22c55e", "padrao": "degrade"},
+    "Azul Cobalto": {"cabeca": "#60a5fa", "corpo": "#1d4ed8", "detalhe": "#bae6fd", "brilho": "#38bdf8", "padrao": "listrado"},
+    "Dourado Solar": {"cabeca": "#fef08a", "corpo": "#ca8a04", "detalhe": "#ffffff", "brilho": "#facc15", "padrao": "neon"},
+    "Rosa Chiclete": {"cabeca": "#fbcfe8", "corpo": "#db2777", "detalhe": "#f472b6", "brilho": "#ec4899", "padrao": "degrade"},
+    "Menta Glacial": {"cabeca": "#99f6e4", "corpo": "#0d9488", "detalhe": "#ecfeff", "brilho": "#2dd4bf", "padrao": "degrade"},
+    "Tigre Selvagem": {"cabeca": "#fb923c", "corpo": "#ea580c", "detalhe": "#18181b", "brilho": "#f97316", "padrao": "listrado"},
+    "Zebra Elétrica": {"cabeca": "#f8fafc", "corpo": "#18181b", "detalhe": "#f8fafc", "brilho": "#38bdf8", "padrao": "listrado"},
+    "Veneno Tóxico": {"cabeca": "#bef264", "corpo": "#3f6212", "detalhe": "#a855f7", "brilho": "#84cc16", "padrao": "neon"},
+    "Oceano Profundo": {"cabeca": "#7dd3fc", "corpo": "#0369a1", "detalhe": "#2dd4bf", "brilho": "#0ea5e9", "padrao": "galaxia"},
+    "Rubi Imperial": {"cabeca": "#fda4af", "corpo": "#9f1239", "detalhe": "#fde047", "brilho": "#f43f5e", "padrao": "degrade"},
+    "Ametista Mística": {"cabeca": "#ddd6fe", "corpo": "#5b21b6", "detalhe": "#f472b6", "brilho": "#8b5cf6", "padrao": "galaxia"},
+    "Fogo Azul": {"cabeca": "#e0f2fe", "corpo": "#2563eb", "detalhe": "#38bdf8", "brilho": "#60a5fa", "padrao": "neon"},
+    "Ouro & Obsidiana": {"cabeca": "#facc15", "corpo": "#18181b", "detalhe": "#eab308", "brilho": "#facc15", "padrao": "listrado"},
+    "Floresta Encantada": {"cabeca": "#86efac", "corpo": "#166534", "detalhe": "#facc15", "brilho": "#4ade80", "padrao": "galaxia"},
+    "Pôr do Sol": {"cabeca": "#fde047", "corpo": "#be185d", "detalhe": "#fb923c", "brilho": "#f43f5e", "padrao": "degrade"},
+    "Cromado Prata": {"cabeca": "#ffffff", "corpo": "#64748b", "detalhe": "#cbd5e1", "brilho": "#e2e8f0", "padrao": "degrade"},
+    "Morango & Creme": {"cabeca": "#fff1f2", "corpo": "#e11d48", "detalhe": "#fda4af", "brilho": "#fb7185", "padrao": "listrado"},
+    "Prisma Total": {"cabeca": "#ffffff", "corpo": "#38bdf8", "detalhe": "#f472b6", "brilho": "#facc15", "padrao": "arcoiris"},
 }
+
+PADROES_PINTURA = {
+    "degrade": "Degradê Suave",
+    "listrado": "Listrado",
+    "solido": "Cor Sólida",
+    "arcoiris": "Arco-Íris Dinâmico",
+    "neon": "Neon Pulsante",
+    "galaxia": "Galáxia Estrelada",
+}
+
+LISTA_ACESSORIOS = [
+    ("coroa", "👑 Coroa"),
+    ("cartola", "🎩 Cartola"),
+    ("bone", "🧢 Boné"),
+    ("formatura", "🎓 Formatura"),
+    ("laco", "🎀 Laço"),
+    ("fones", "🎧 Fones DJ"),
+    ("unicornio", "🦄 Unicórnio"),
+    ("antenas", "📡 Antenas"),
+    ("aureola", "😇 Auréola"),
+    ("oculos", "🕶️ Óculos"),
+    ("visor", "🥽 Visor Cyber"),
+    ("monoculo", "🧐 Monóculo"),
+    ("bigode", "🥸 Bigode"),
+    ("mascara", "🎭 Máscara"),
+    ("asas_anjo", "🪽 Asas Anjo"),
+    ("asas_morcego", "🦇 Asas Morcego"),
+    ("cachecol", "🧣 Cachecol"),
+    ("armadura", "🛡️ Armadura"),
+    ("rastro", "✨ Rastro"),
+    ("aura", "⚡ Aura"),
+]
 
 
 def carregar_armazenamento() -> dict:
@@ -22,23 +73,36 @@ def carregar_armazenamento() -> dict:
     padrao = {
         "recorde": 0,
         "ultima_pontuacao": 0,
-        "cor": "Arco-Íris",
-        "acessorios": ["oculos", "coroa"],
+        "paleta": "Arco-Íris Vibrante",
+        "cor_cabeca": "#f472b6",
+        "cor_corpo": "#38bdf8",
+        "cor_detalhe": "#facc15",
+        "cor_brilho": "#a855f7",
+        "padrao_pintura": "arcoiris",
+        "acessorios": ["oculos", "coroa", "rastro"],
     }
     if not ARQUIVO_ARMAZENAMENTO.exists():
         return padrao
     try:
         dados = json.loads(ARQUIVO_ARMAZENAMENTO.read_text(encoding="utf-8"))
-        cor_salva = dados.get("cor", padrao["cor"])
-        if cor_salva not in CORES_COBRINHA:
-            cor_salva = padrao["cor"]
+        paleta_salva = dados.get("paleta", padrao["paleta"])
+        if paleta_salva not in PALETAS_PRONTAS:
+            paleta_salva = padrao["paleta"]
+        padrao_salvo = dados.get("padrao_pintura", padrao["padrao_pintura"])
+        if padrao_salvo not in PADROES_PINTURA:
+            padrao_salvo = padrao["padrao_pintura"]
         acessorios_salvos = dados.get("acessorios", padrao["acessorios"])
         if not isinstance(acessorios_salvos, list):
             acessorios_salvos = padrao["acessorios"]
         return {
             "recorde": int(dados.get("recorde", 0)),
             "ultima_pontuacao": int(dados.get("ultima_pontuacao", 0)),
-            "cor": cor_salva,
+            "paleta": paleta_salva,
+            "cor_cabeca": str(dados.get("cor_cabeca", padrao["cor_cabeca"])),
+            "cor_corpo": str(dados.get("cor_corpo", padrao["cor_corpo"])),
+            "cor_detalhe": str(dados.get("cor_detalhe", padrao["cor_detalhe"])),
+            "cor_brilho": str(dados.get("cor_brilho", padrao["cor_brilho"])),
+            "padrao_pintura": padrao_salvo,
             "acessorios": acessorios_salvos,
         }
     except (json.JSONDecodeError, OSError, ValueError):
@@ -56,8 +120,9 @@ def salvar_armazenamento(dados: dict) -> None:
 if "storage" not in st.session_state:
     st.session_state.storage = carregar_armazenamento()
 
-if "cor_selecionada" not in st.session_state:
-    st.session_state.cor_selecionada = st.session_state.storage["cor"]
+for campo in ["paleta", "cor_cabeca", "cor_corpo", "cor_detalhe", "cor_brilho", "padrao_pintura"]:
+    if campo not in st.session_state:
+        st.session_state[campo] = st.session_state.storage[campo]
 
 if "acessorios_selecionados" not in st.session_state:
     st.session_state.acessorios_selecionados = list(st.session_state.storage["acessorios"])
@@ -72,8 +137,17 @@ if "placar_atual" not in st.session_state:
     st.session_state.placar_atual = 0
 
 
+def cor_aleatoria_hex() -> str:
+    return f"#{random.randint(0, 0xFFFFFF):06x}"
+
+
 def salvar_preferencias() -> None:
-    st.session_state.storage["cor"] = st.session_state.cor_selecionada
+    st.session_state.storage["paleta"] = st.session_state.paleta
+    st.session_state.storage["cor_cabeca"] = st.session_state.cor_cabeca
+    st.session_state.storage["cor_corpo"] = st.session_state.cor_corpo
+    st.session_state.storage["cor_detalhe"] = st.session_state.cor_detalhe
+    st.session_state.storage["cor_brilho"] = st.session_state.cor_brilho
+    st.session_state.storage["padrao_pintura"] = st.session_state.padrao_pintura
     st.session_state.storage["acessorios"] = list(st.session_state.acessorios_selecionados)
     salvar_armazenamento(st.session_state.storage)
 
@@ -87,60 +161,98 @@ with topo2:
     st.metric("Recorde", st.session_state.storage["recorde"])
 
 if st.session_state.na_tela_inicial:
-    st.subheader("Tela Inicial — Personalize sua cobra")
+    st.subheader("Tela Inicial — Milhões de Cores e Acessórios")
 
-    cor_escolhida = st.selectbox(
-        "Cor da cobrinha",
-        options=list(CORES_COBRINHA.keys()),
-        index=list(CORES_COBRINHA.keys()).index(st.session_state.cor_selecionada),
+    col_pal, col_rand = st.columns([3, 1])
+    with col_pal:
+        nomes_paletas = list(PALETAS_PRONTAS.keys())
+        paleta_escolhida = st.selectbox(
+            "Tema de cores pronto (ou escolha 'Personalizada')",
+            options=nomes_paletas,
+            index=nomes_paletas.index(st.session_state.paleta),
+        )
+        if paleta_escolhida != st.session_state.paleta:
+            st.session_state.paleta = paleta_escolhida
+            if paleta_escolhida != "Personalizada (Escolher Cores)":
+                cfg = PALETAS_PRONTAS[paleta_escolhida]
+                st.session_state.cor_cabeca = cfg["cabeca"]
+                st.session_state.cor_corpo = cfg["corpo"]
+                st.session_state.cor_detalhe = cfg["detalhe"]
+                st.session_state.cor_brilho = cfg["brilho"]
+                st.session_state.padrao_pintura = cfg["padrao"]
+            st.rerun()
+
+    with col_rand:
+        st.write("")
+        st.write("")
+        if st.button("🎲 Aleatório", use_container_width=True):
+            st.session_state.paleta = "Personalizada (Escolher Cores)"
+            st.session_state.cor_cabeca = cor_aleatoria_hex()
+            st.session_state.cor_corpo = cor_aleatoria_hex()
+            st.session_state.cor_detalhe = cor_aleatoria_hex()
+            st.session_state.cor_brilho = cor_aleatoria_hex()
+            st.session_state.padrao_pintura = random.choice(list(PADROES_PINTURA.keys()))
+            qtd_sorteada = random.randint(2, 6)
+            st.session_state.acessorios_selecionados = random.sample(
+                [item[0] for item in LISTA_ACESSORIOS],
+                k=qtd_sorteada,
+            )
+            st.rerun()
+
+    c1, c2, c3, c4 = st.columns(4)
+    with c1:
+        nova_cab = st.color_picker("Cabeça", value=st.session_state.cor_cabeca)
+    with c2:
+        novo_corpo = st.color_picker("Corpo", value=st.session_state.cor_corpo)
+    with c3:
+        novo_det = st.color_picker("Detalhe", value=st.session_state.cor_detalhe)
+    with c4:
+        novo_brilho = st.color_picker("Brilho", value=st.session_state.cor_brilho)
+
+    if (
+        nova_cab != st.session_state.cor_cabeca
+        or novo_corpo != st.session_state.cor_corpo
+        or novo_det != st.session_state.cor_detalhe
+        or novo_brilho != st.session_state.cor_brilho
+    ):
+        st.session_state.cor_cabeca = nova_cab
+        st.session_state.cor_corpo = novo_corpo
+        st.session_state.cor_detalhe = novo_det
+        st.session_state.cor_brilho = novo_brilho
+        st.session_state.paleta = "Personalizada (Escolher Cores)"
+
+    chaves_padroes = list(PADROES_PINTURA.keys())
+    padrao_escolhido = st.selectbox(
+        "Estilo de pintura do corpo",
+        options=chaves_padroes,
+        format_func=lambda k: PADROES_PINTURA[k],
+        index=chaves_padroes.index(st.session_state.padrao_pintura),
     )
-    st.session_state.cor_selecionada = cor_escolhida
+    st.session_state.padrao_pintura = padrao_escolhido
 
-    st.write("Acessórios da cobrinha (combine quantos quiser):")
+    st.write("Acessórios (combine quantos quiser — 20 opções):")
     acessorios_atuais = set(st.session_state.acessorios_selecionados)
+    novos_acessorios = []
 
-    r1c1, r1c2, r1c3, r1c4 = st.columns(4)
-    with r1c1:
-        tem_oculos = st.checkbox("🕶️ Óculos", value="oculos" in acessorios_atuais)
-    with r1c2:
-        tem_coroa = st.checkbox("👑 Coroa", value="coroa" in acessorios_atuais)
-    with r1c3:
-        tem_faixa = st.checkbox("🎀 Faixa", value="faixa" in acessorios_atuais)
-    with r1c4:
-        tem_rastro = st.checkbox("✨ Rastro", value="rastro" in acessorios_atuais)
+    for i in range(0, len(LISTA_ACESSORIOS), 4):
+        cols = st.columns(4)
+        for j in range(4):
+            if i + j < len(LISTA_ACESSORIOS):
+                chave_ac, label_ac = LISTA_ACESSORIOS[i + j]
+                with cols[j]:
+                    marcado = st.checkbox(
+                        label_ac,
+                        value=chave_ac in acessorios_atuais,
+                        key=f"chk_ac_{chave_ac}",
+                    )
+                    if marcado:
+                        novos_acessorios.append(chave_ac)
 
-    r2c1, r2c2, r2c3, r2c4 = st.columns(4)
-    with r2c1:
-        tem_chapeu = st.checkbox("🎩 Cartola", value="chapeu" in acessorios_atuais)
-    with r2c2:
-        tem_bigode = st.checkbox("🥸 Bigode", value="bigode" in acessorios_atuais)
-    with r2c3:
-        tem_asas = st.checkbox("🪽 Asas", value="asas" in acessorios_atuais)
-    with r2c4:
-        tem_antenas = st.checkbox("📡 Antenas", value="antenas" in acessorios_atuais)
-
-    nova_lista_acessorios = []
-    if tem_oculos:
-        nova_lista_acessorios.append("oculos")
-    if tem_coroa:
-        nova_lista_acessorios.append("coroa")
-    if tem_faixa:
-        nova_lista_acessorios.append("faixa")
-    if tem_rastro:
-        nova_lista_acessorios.append("rastro")
-    if tem_chapeu:
-        nova_lista_acessorios.append("chapeu")
-    if tem_bigode:
-        nova_lista_acessorios.append("bigode")
-    if tem_asas:
-        nova_lista_acessorios.append("asas")
-    if tem_antenas:
-        nova_lista_acessorios.append("antenas")
-    st.session_state.acessorios_selecionados = nova_lista_acessorios
+    st.session_state.acessorios_selecionados = novos_acessorios
 
     st.caption(
         "PC: Mouse ou Setas/WASD = mover | Clique esq. = TURBO | 1, 2, 3 = poderes. "
-        "Celular: Toque/joystick = mover | Botão TURBO no canto | Botões 1, 2, 3 no canto = poderes."
+        "Celular: Joystick/toque = mover | Botão TURBO e botões 1, 2, 3 nos cantos."
     )
 
     if st.button("Iniciar jogo", type="primary", use_container_width=True):
@@ -151,9 +263,7 @@ if st.session_state.na_tela_inicial:
         st.rerun()
 
 else:
-    paleta = CORES_COBRINHA[st.session_state.cor_selecionada]
     acessorios_json = json.dumps(st.session_state.acessorios_selecionados)
-    arcoiris_js = "true" if paleta["arcoiris"] else "false"
 
     template_html = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -269,7 +379,6 @@ else:
     cursor: crosshair;
     touch-action: none;
   }
-  /* Canto inferior esquerdo: poderes no celular */
   .controles-celular-esq {
     position: absolute;
     left: 10px;
@@ -306,8 +415,6 @@ else:
   .btn-mobile:disabled {
     opacity: 0.38;
   }
-
-  /* Canto inferior direito: turbo e joystick virtual para celular */
   .controles-celular-dir {
     position: absolute;
     right: 10px;
@@ -454,8 +561,9 @@ else:
 
   const COR_CABECA = "__COR_CABECA__";
   const COR_CORPO = "__COR_CORPO__";
+  const COR_DETALHE = "__COR_DETALHE__";
   const COR_BRILHO = "__COR_BRILHO__";
-  const ARCO_IRIS = __ARCO_IRIS__;
+  const PADRAO_PINTURA = "__PADRAO_PINTURA__";
   const ACESSORIOS = new Set(__ACESSORIOS__);
 
   const PALETA_ARCO_IRIS = ["#f43f5e", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a855f7"];
@@ -509,12 +617,59 @@ else:
     indestrutivel: 0
   };
 
-  function corSegmento(indice, arcoiris, corPadrao, corDestaque) {
-    if (arcoiris) {
+  function hexParaRgb(hex) {
+    const limpo = hex.replace("#", "");
+    const num = parseInt(limpo, 16);
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255
+    };
+  }
+
+  function misturarCores(hexA, hexB, fator) {
+    const a = hexParaRgb(hexA);
+    const b = hexParaRgb(hexB);
+    const r = Math.round(a.r + (b.r - a.r) * fator);
+    const g = Math.round(a.g + (b.g - a.g) * fator);
+    const bl = Math.round(a.b + (b.b - a.b) * fator);
+    return `rgb(${r}, ${g}, ${bl})`;
+  }
+
+  function corSegmentoJogador(indice, total, agoraMs) {
+    if (PADRAO_PINTURA === "arcoiris") {
+      const desloc = Math.floor(agoraMs * 0.012);
+      const idx = (Math.floor(indice / 2) + desloc) % PALETA_ARCO_IRIS.length;
+      return PALETA_ARCO_IRIS[idx];
+    }
+    if (PADRAO_PINTURA === "solido") {
+      return COR_CORPO;
+    }
+    if (PADRAO_PINTURA === "listrado") {
+      return Math.floor(indice / 3) % 2 === 0 ? COR_CORPO : COR_DETALHE;
+    }
+    if (PADRAO_PINTURA === "degrade") {
+      const t = total > 1 ? indice / (total - 1) : 0;
+      return misturarCores(COR_CABECA, COR_CORPO, t);
+    }
+    if (PADRAO_PINTURA === "neon") {
+      const pulso = 0.5 + 0.5 * Math.sin(agoraMs * 0.01 - indice * 0.35);
+      return misturarCores(COR_CORPO, COR_DETALHE, pulso);
+    }
+    if (PADRAO_PINTURA === "galaxia") {
+      if (indice % 5 === 0) return "#ffffff";
+      const t = 0.5 + 0.5 * Math.sin(indice * 0.25);
+      return misturarCores(COR_CORPO, COR_DETALHE, t);
+    }
+    return indice % 5 === 0 ? COR_DETALHE : COR_CORPO;
+  }
+
+  function corSegmentoBot(indice, cobra) {
+    if (cobra.arcoiris) {
       const idx = Math.floor(indice / 3) % PALETA_ARCO_IRIS.length;
       return PALETA_ARCO_IRIS[idx];
     }
-    return indice % 6 === 0 ? corDestaque : corPadrao;
+    return indice % 6 === 0 ? cobra.destaque : cobra.base;
   }
 
   function deltaWrapped(a, b, tamanho) {
@@ -1005,7 +1160,7 @@ else:
 
     if (ACESSORIOS.has("rastro")) {
       rastro.push({ x: cabJogador.x, y: cabJogador.y });
-      if (rastro.length > 28) rastro.shift();
+      if (rastro.length > 34) rastro.shift();
     }
 
     if (poderesAte.ima > agoraMs) {
@@ -1233,19 +1388,51 @@ else:
     ctx.translate(telaCabeca.x, telaCabeca.y);
     ctx.rotate(angulo);
 
-    if (ACESSORIOS.has("asas")) {
-      ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+    if (ACESSORIOS.has("asas_anjo")) {
+      ctx.fillStyle = "rgba(248, 250, 252, 0.88)";
       ctx.beginPath();
       ctx.moveTo(-4, -RAIO_NO);
-      ctx.quadraticCurveTo(-14, -RAIO_NO - 14, -2, -RAIO_NO - 16);
-      ctx.quadraticCurveTo(3, -RAIO_NO - 8, 1, -RAIO_NO);
+      ctx.quadraticCurveTo(-15, -RAIO_NO - 15, -2, -RAIO_NO - 17);
+      ctx.quadraticCurveTo(4, -RAIO_NO - 8, 1, -RAIO_NO);
       ctx.fill();
 
       ctx.beginPath();
       ctx.moveTo(-4, RAIO_NO);
-      ctx.quadraticCurveTo(-14, RAIO_NO + 14, -2, RAIO_NO + 16);
-      ctx.quadraticCurveTo(3, RAIO_NO + 8, 1, RAIO_NO);
+      ctx.quadraticCurveTo(-15, RAIO_NO + 15, -2, RAIO_NO + 17);
+      ctx.quadraticCurveTo(4, RAIO_NO + 8, 1, RAIO_NO);
       ctx.fill();
+    }
+
+    if (ACESSORIOS.has("asas_morcego")) {
+      ctx.fillStyle = "#312e81";
+      ctx.strokeStyle = "#a855f7";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -RAIO_NO);
+      ctx.lineTo(-14, -RAIO_NO - 14);
+      ctx.lineTo(-7, -RAIO_NO - 11);
+      ctx.lineTo(-2, -RAIO_NO - 15);
+      ctx.lineTo(2, -RAIO_NO);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-4, RAIO_NO);
+      ctx.lineTo(-14, RAIO_NO + 14);
+      ctx.lineTo(-7, RAIO_NO + 11);
+      ctx.lineTo(-2, RAIO_NO + 15);
+      ctx.lineTo(2, RAIO_NO);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("cachecol")) {
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-7, -RAIO_NO, 5, RAIO_NO * 2);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-6, -RAIO_NO, 2, RAIO_NO * 2);
     }
 
     if (ACESSORIOS.has("antenas")) {
@@ -1265,9 +1452,38 @@ else:
       ctx.fill();
     }
 
-    if (ACESSORIOS.has("faixa")) {
+    if (ACESSORIOS.has("unicornio")) {
+      ctx.fillStyle = "#fde047";
+      ctx.strokeStyle = "#f472b6";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(7, -3.5);
+      ctx.lineTo(20, 0);
+      ctx.lineTo(7, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("laco")) {
       ctx.fillStyle = "#f43f5e";
-      ctx.fillRect(-4, -RAIO_NO, 8, RAIO_NO * 2);
+      ctx.beginPath();
+      ctx.moveTo(-2, -RAIO_NO - 2);
+      ctx.lineTo(-7, -RAIO_NO - 7);
+      ctx.lineTo(-7, -RAIO_NO + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-2, -RAIO_NO - 2);
+      ctx.lineTo(3, -RAIO_NO - 7);
+      ctx.lineTo(3, -RAIO_NO + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (ACESSORIOS.has("mascara")) {
+      ctx.fillStyle = "#18181b";
+      ctx.fillRect(0, -RAIO_NO + 0.5, 6, RAIO_NO * 2 - 1);
     }
 
     if (ACESSORIOS.has("oculos")) {
@@ -1284,12 +1500,41 @@ else:
       ctx.stroke();
     }
 
+    if (ACESSORIOS.has("visor")) {
+      ctx.fillStyle = "rgba(34, 211, 238, 0.78)";
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(1, -8, 7, 16, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("monoculo")) {
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(4, 4.5, 3.6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     if (ACESSORIOS.has("bigode")) {
       ctx.fillStyle = "#27272a";
       ctx.beginPath();
       ctx.ellipse(8.5, -3.2, 2.2, 4.2, 0.35, 0, Math.PI * 2);
       ctx.ellipse(8.5, 3.2, 2.2, 4.2, -0.35, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    if (ACESSORIOS.has("fones")) {
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(-3, -RAIO_NO - 3, 6, 4);
+      ctx.fillRect(-3, RAIO_NO - 1, 6, 4);
+      ctx.strokeStyle = "#e4e4e7";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, RAIO_NO + 1.5, -Math.PI / 2, Math.PI / 2, true);
+      ctx.stroke();
     }
 
     if (ACESSORIOS.has("coroa")) {
@@ -1304,7 +1549,7 @@ else:
       ctx.fill();
     }
 
-    if (ACESSORIOS.has("chapeu")) {
+    if (ACESSORIOS.has("cartola")) {
       ctx.fillStyle = "#18181b";
       ctx.strokeStyle = "#e4e4e7";
       ctx.lineWidth = 1.2;
@@ -1313,6 +1558,33 @@ else:
       ctx.strokeRect(-4.5, -RAIO_NO - 11, 9, 9);
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(-4.5, -RAIO_NO - 4.5, 9, 2);
+    }
+
+    if (ACESSORIOS.has("bone")) {
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(-1, -RAIO_NO - 1, 6, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(2, -RAIO_NO - 2.5, 8, 2.2);
+    }
+
+    if (ACESSORIOS.has("formatura")) {
+      ctx.fillStyle = "#09090b";
+      ctx.fillRect(-7, -RAIO_NO - 5, 14, 3);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(4, -RAIO_NO - 4);
+      ctx.lineTo(7, -RAIO_NO + 2);
+      ctx.stroke();
+    }
+
+    if (ACESSORIOS.has("aureola")) {
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-2, -RAIO_NO - 8, 7, 2.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
 
     ctx.restore();
@@ -1337,8 +1609,20 @@ else:
     const turboVisual = ehJogador && turboLigado && cobra.comprimentoAlvo > COMPRIMENTO_MINIMO_TURBO;
 
     ctx.save();
-    ctx.shadowColor = estaIndestrutivel ? "#38bdf8" : (turboVisual ? "#facc15" : cobra.brilho);
-    ctx.shadowBlur = estaIndestrutivel ? 20 : (turboVisual ? 18 : (ehJogador ? 12 : 8));
+
+    if (ehJogador && ACESSORIOS.has("aura")) {
+      ctx.save();
+      ctx.strokeStyle = COR_BRILHO;
+      ctx.globalAlpha = 0.45 + 0.25 * Math.sin(agoraMs * 0.01);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(cabTela.x, cabTela.y, RAIO_NO + 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.shadowColor = estaIndestrutivel ? "#38bdf8" : (turboVisual ? "#facc15" : (ehJogador ? COR_BRILHO : cobra.brilho));
+    ctx.shadowBlur = estaIndestrutivel ? 20 : (turboVisual ? 18 : (ehJogador ? 14 : 8));
 
     for (let i = nos.length - 1; i >= 0; i--) {
       const pTela = mundoParaTela(nos[i].x, nos[i].y);
@@ -1352,12 +1636,18 @@ else:
       ctx.arc(pTela.x, pTela.y, r, 0, Math.PI * 2);
       ctx.fillStyle = i === 0
         ? (ehJogador ? COR_CABECA : cobra.destaque)
-        : corSegmento(i, cobra.arcoiris, ehJogador ? COR_CORPO : cobra.base, ehJogador ? COR_CABECA : cobra.destaque);
+        : (ehJogador ? corSegmentoJogador(i, nos.length, agoraMs) : corSegmentoBot(i, cobra));
       ctx.fill();
 
+      if (ehJogador && ACESSORIOS.has("armadura") && i % 2 === 1) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
       if (estaIndestrutivel && i % 2 === 0) {
-        ctx.strokeStyle = "rgba(125, 211, 252, 0.75)";
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.8)";
+        ctx.lineWidth = 1.7;
         ctx.stroke();
       }
     }
@@ -1463,9 +1753,9 @@ else:
         const pTela = mundoParaTela(rastro[i].x, rastro[i].y);
         const frac = (i + 1) / rastro.length;
         ctx.beginPath();
-        ctx.arc(pTela.x, pTela.y, RAIO_NO * 0.5 * frac, 0, Math.PI * 2);
-        ctx.fillStyle = COR_CABECA;
-        ctx.globalAlpha = frac * 0.35;
+        ctx.arc(pTela.x, pTela.y, RAIO_NO * 0.55 * frac, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? COR_CABECA : COR_DETALHE;
+        ctx.globalAlpha = frac * 0.4;
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -1506,7 +1796,7 @@ else:
       0,
       14,
       VELOCIDADE_INICIAL,
-      { base: COR_CORPO, destaque: COR_CABECA, brilho: COR_BRILHO, arcoiris: ARCO_IRIS }
+      { base: COR_CORPO, destaque: COR_CABECA, brilho: COR_BRILHO, arcoiris: PADRAO_PINTURA === "arcoiris" }
     );
     camera = { x: jogador.nos[0].x, y: jogador.nos[0].y };
     bots = [];
@@ -1551,10 +1841,11 @@ else:
 
     jogo_html = (
         template_html.replace("__PARTIDA_ID__", str(st.session_state.partida_id))
-        .replace("__COR_CABECA__", paleta["cabeca"])
-        .replace("__COR_CORPO__", paleta["corpo"])
-        .replace("__COR_BRILHO__", paleta["brilho"])
-        .replace("__ARCO_IRIS__", arcoiris_js)
+        .replace("__COR_CABECA__", st.session_state.cor_cabeca)
+        .replace("__COR_CORPO__", st.session_state.cor_corpo)
+        .replace("__COR_DETALHE__", st.session_state.cor_detalhe)
+        .replace("__COR_BRILHO__", st.session_state.cor_brilho)
+        .replace("__PADRAO_PINTURA__", st.session_state.padrao_pintura)
         .replace("__ACESSORIOS__", acessorios_json)
     )
 
